@@ -119,12 +119,17 @@ class ChunkPruningRuleBenchmarkFixture : public benchmark::Fixture {
       top_node = append_predicates(stored_table_node, 2);
     } else {
       // One shared predicate so that the branch point is a PredicateNode rather than the StoredTableNode itself.
-      const auto shared_node = PredicateNode::make(greater_than_(column, _max_value / 2), stored_table_node);
+      // `column > _max_value / divisor` prunes roughly 1/divisor of the chunks. The shared predicate uses a larger
+      // divisor than every branch predicate, so it prunes only a small part and the branch predicates prune more.
+      // Otherwise, the branches' exclusion lists would be strict subsets of the shared one.
+      const auto shared_divisor = static_cast<int32_t>(2 + _branch_count * _predicate_count);
+      const auto shared_node =
+          PredicateNode::make(greater_than_(column, _max_value / shared_divisor), stored_table_node);
 
       auto branches = std::vector<std::shared_ptr<AbstractLQPNode>>{};
       branches.reserve(_branch_count);
       for (auto branch_idx = size_t{0}; branch_idx < _branch_count; ++branch_idx) {
-        branches.emplace_back(append_predicates(shared_node, 3 + branch_idx * _predicate_count));
+        branches.emplace_back(append_predicates(shared_node, 2 + branch_idx * _predicate_count));
       }
 
       // Fold the branches back together. Chains end at the Union, so the plan above it does not matter.
