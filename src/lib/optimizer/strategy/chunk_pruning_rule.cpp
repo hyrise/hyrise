@@ -177,7 +177,7 @@ void ChunkPruningRule::_apply_to_plan_without_subqueries(const std::shared_ptr<A
     }
 
     // (2.2) Calculate the intersection of pruned chunks across all predicate pruning chains.
-    auto pruned_chunk_ids = _intersect_chunk_ids(pruned_chunk_id_lists);
+    const auto pruned_chunk_ids = _intersect_chunk_ids(pruned_chunk_id_lists);
     if (!pruned_chunk_ids.empty()) {
       // (2.3) Set the pruned ChunkIds of stored_table_node.
       DebugAssert(stored_table_node->pruned_chunk_ids().empty(),

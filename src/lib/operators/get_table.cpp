@@ -7,7 +7,6 @@
 #include <iterator>
 #include <memory>
 #include <optional>
-// #include <set>
 #include <sstream>
 #include <string>
 #include <unordered_map>
@@ -159,6 +158,8 @@ std::shared_ptr<const Table> GetTable::_on_execute() {
 
   // Currently, value_clustered_by is only used for temporary tables. If tables in the StorageManager start using that
   // flag, too, it needs to be forwarded here; otherwise it would be completely invisible in the PQP.
+  DebugAssert(stored_table->value_clustered_by().empty(), "GetTable does not forward value_clustered_by.");
+
   const auto dynamically_pruned_chunk_ids = _prune_chunks_dynamically();
   DebugAssert(std::ranges::is_sorted(_pruned_chunk_ids), "Expected pruned ChunkIDs to be sorted.");
   auto overall_pruned_chunk_ids = std::vector<ChunkID>{};

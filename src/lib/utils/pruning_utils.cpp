@@ -125,7 +125,7 @@ std::vector<ChunkID> compute_chunk_exclude_list(
     // is the one for the cache, which needs to own its ChunkIDs.
     const auto node_offset = static_cast<std::vector<ChunkID>::difference_type>(excluded_chunk_ids.size());
 
-    auto excluded_chunk_ids_iter =
+    const auto excluded_chunk_ids_iter =
         excluded_chunk_ids_by_predicate_node.find(std::make_pair(stored_table_node, predicate_node));
 
     if (excluded_chunk_ids_iter != excluded_chunk_ids_by_predicate_node.end()) {
@@ -137,7 +137,7 @@ std::vector<ChunkID> compute_chunk_exclude_list(
       continue;
     }
 
-    auto& predicate = *predicate_node->predicate();
+    const auto& predicate = *predicate_node->predicate();
 
     // Hacky:
     // `table->table_statistics()` contains AttributeStatistics for all columns, even those that are pruned in
@@ -198,7 +198,7 @@ std::vector<ChunkID> compute_chunk_exclude_list(
         }
       }
 
-      auto condition = operator_predicate.predicate_condition;
+      const auto condition = operator_predicate.predicate_condition;
 
       const auto chunk_count = table->chunk_count();
       auto num_rows_pruned = size_t{0};
