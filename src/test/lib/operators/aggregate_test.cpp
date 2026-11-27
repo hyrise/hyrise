@@ -617,9 +617,8 @@ TYPED_TEST(OperatorsAggregateTest, TwoGroupbyAndNoAggregate) {
 }
 
 TYPED_TEST(OperatorsAggregateTest, NoGroupbyAndNoAggregate) {
-  EXPECT_THROW(
-      std::make_shared<TypeParam>(this->_table_wrapper_1_1_string,
-                                  std::vector<std::shared_ptr<WindowFunctionExpression>>{}, std::vector<ColumnID>{}),
+  EXPECT_THROW(TypeParam(this->_table_wrapper_1_1_string,
+                         std::vector<std::shared_ptr<WindowFunctionExpression>>{}, std::vector<ColumnID>{}),
       std::logic_error);
 }
 

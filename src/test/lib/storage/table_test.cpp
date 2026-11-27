@@ -105,12 +105,12 @@ TEST_F(StorageTableTest, GetValue) {
 
   EXPECT_EQ(*table->get_value<pmr_string>(ColumnID{1}, 0), "Hello,");
   EXPECT_EQ(*table->get_value<pmr_string>(ColumnID{1}, 1), "world");
-  EXPECT_ANY_THROW(*table->get_value<int32_t>(ColumnID{1}, 0));
-  EXPECT_ANY_THROW(*table->get_value<int32_t>(ColumnID{3}, 0));
+  EXPECT_ANY_THROW(static_cast<void>(*table->get_value<int32_t>(ColumnID{1}, 0)));
+  EXPECT_ANY_THROW(static_cast<void>(*table->get_value<int32_t>(ColumnID{3}, 0)));
 
   EXPECT_EQ(*table->get_value<int32_t>("column_1", 0), 4);
   EXPECT_EQ(*table->get_value<pmr_string>("column_2", 2), "!");
-  EXPECT_THROW(*table->get_value<int32_t>("column_3", 0), std::logic_error);
+  EXPECT_THROW(static_cast<void>(*table->get_value<int32_t>("column_3", 0)), std::logic_error);
 }
 
 TEST_F(StorageTableTest, GetRow) {

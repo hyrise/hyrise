@@ -26,7 +26,7 @@ function(add_plugin)
     endforeach(dep)
 
     # Link libraries that are required by all plugins and that require system linking.
-    target_link_libraries_system(${PARSED_ARGS_NAME} nlohmann_json::nlohmann_json sparse_map)
+    target_link_libraries_system(${PARSED_ARGS_NAME} magic_enum nlohmann_json::nlohmann_json sparse_map)
 
     # Prevent the linker under macOS from complaining about undefined methods.
     if (APPLE)
@@ -34,11 +34,11 @@ function(add_plugin)
     endif()
 endfunction(add_plugin)
 
-add_plugin(NAME hyriseMvccDeletePlugin SRCS mvcc_delete_plugin.cpp mvcc_delete_plugin.hpp DEPS gtest magic_enum sqlparser)
-add_plugin(NAME hyriseSecondTestPlugin SRCS second_test_plugin.cpp second_test_plugin.hpp DEPS magic_enum sqlparser)
-add_plugin(NAME hyriseTestNonInstantiablePlugin SRCS non_instantiable_plugin.cpp DEPS magic_enum sqlparser)
-add_plugin(NAME hyriseTestPlugin SRCS test_plugin.cpp test_plugin.hpp DEPS magic_enum sqlparser)
-add_plugin(NAME hyriseUccDiscoveryPlugin SRCS ucc_discovery_plugin.cpp ucc_discovery_plugin.hpp DEPS compact_vector magic_enum sqlparser)
+add_plugin(NAME hyriseMvccDeletePlugin SRCS mvcc_delete_plugin.cpp mvcc_delete_plugin.hpp DEPS gtest sqlparser)
+add_plugin(NAME hyriseSecondTestPlugin SRCS second_test_plugin.cpp second_test_plugin.hpp DEPS sqlparser)
+add_plugin(NAME hyriseTestNonInstantiablePlugin SRCS non_instantiable_plugin.cpp DEPS sqlparser)
+add_plugin(NAME hyriseTestPlugin SRCS test_plugin.cpp test_plugin.hpp DEPS sqlparser)
+add_plugin(NAME hyriseUccDiscoveryPlugin SRCS ucc_discovery_plugin.cpp ucc_discovery_plugin.hpp DEPS compact_vector sqlparser)
 
 # We define TEST_PLUGIN_DIR to always load plugins from the correct directory for testing purposes.
 add_definitions(-DTEST_PLUGIN_DIR="${CMAKE_BINARY_DIR}/lib/")

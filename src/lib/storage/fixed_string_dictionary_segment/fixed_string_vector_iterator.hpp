@@ -39,6 +39,10 @@ class FixedStringIterator : public boost::iterator_facade<FixedStringIterator<on
     return *this;
   }
 
+  FixedString operator[](std::ptrdiff_t offset) const {
+    return *(*this + offset);
+  }
+
   // NOLINTNEXTLINE(cppcoreguidelines-noexcept-move-operations,hicpp-noexcept-move,performance-noexcept-move-constructor)
   FixedStringIterator& operator=(FixedStringIterator&& other) {
     if (this == &other) {
@@ -53,7 +57,7 @@ class FixedStringIterator : public boost::iterator_facade<FixedStringIterator<on
  private:
   friend class boost::iterator_core_access;
 
-  // We have a couple of NOLINTs here becaues the facade expects these method names:
+  // We have a couple of NOLINTs here because the facade expects these method names:
 
   bool equal(FixedStringIterator const& other) const {  // NOLINT(readability-identifier-naming)
     return &_chars == &other._chars && _pos == other._pos;

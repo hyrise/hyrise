@@ -482,7 +482,7 @@ TYPED_TEST(SingleSegmentIndexTest, SegmentIndexTypeTest) {
 }
 
 TYPED_TEST(SingleSegmentIndexTest, CreateZeroSegmentIndexTest) {
-  EXPECT_THROW(std::make_shared<TypeParam>(std::vector<std::shared_ptr<const AbstractSegment>>({})), std::logic_error);
+  EXPECT_THROW(TypeParam(std::vector<std::shared_ptr<const AbstractSegment>>({})), std::logic_error);
 }
 
 TYPED_TEST(SingleSegmentIndexTest, FullRangeNoNulls) {
@@ -660,7 +660,7 @@ TYPED_TEST(SingleSegmentIndexTest, IndexOnNonDictionaryThrows) {
   auto vs_int = std::make_shared<ValueSegment<int>>();
   vs_int->append(4);
 
-  EXPECT_THROW(std::make_shared<TypeParam>(std::vector<std::shared_ptr<const AbstractSegment>>({vs_int})),
+  EXPECT_THROW(TypeParam(std::vector<std::shared_ptr<const AbstractSegment>>({vs_int})),
                std::logic_error);
 }
 

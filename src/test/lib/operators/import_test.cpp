@@ -197,7 +197,7 @@ TEST_F(OperatorsImportTest, FileDoesNotExist) {
 }
 
 TEST_F(OperatorsImportTest, UnknownFileExtension) {
-  EXPECT_THROW(std::make_shared<Import>("not_existing_file.mp3", "a"), std::exception);
+  EXPECT_THROW(Import("not_existing_file.mp3", "a"), std::exception);
 }
 
 TEST_F(OperatorsImportTest, RetrieveCsvMetaFromEmptyTable) {

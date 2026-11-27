@@ -115,7 +115,7 @@ TEST_F(OperatorsExportTest, EmptyPathWithoutFileType) {
   auto table_wrapper = std::make_shared<TableWrapper>(std::move(table));
   table_wrapper->execute();
 
-  EXPECT_THROW(std::make_shared<Export>(table_wrapper, ""), std::exception);
+  EXPECT_THROW(Export(table_wrapper, ""), std::exception);
 }
 
 TEST_F(OperatorsExportTest, EmptyPathWithFileType) {
@@ -133,7 +133,7 @@ TEST_F(OperatorsExportTest, UnknownFileExtension) {
   auto table_wrapper = std::make_shared<TableWrapper>(std::move(table));
   table_wrapper->execute();
 
-  EXPECT_THROW(std::make_shared<Export>(table_wrapper, "not_existing_file.mp3"), std::exception);
+  EXPECT_THROW(Export(table_wrapper, "not_existing_file.mp3"), std::exception);
 }
 
 }  // namespace hyrise

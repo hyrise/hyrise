@@ -282,8 +282,10 @@ if ("${CMAKE_CXX_COMPILER_ID}" STREQUAL "Clang")
 target_compile_options(
   tpcds_dbgen
   PRIVATE
-
   -Wno-parentheses-equality
+
+  INTERFACE
+  -Wno-shadow-header  # Avoid shadowing of config.h (both part of tpch dbgen and tpcds toolkit).
 )
 endif()
 
