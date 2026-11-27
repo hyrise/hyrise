@@ -530,11 +530,11 @@ TEST_F(OperatorsInsertTest, InsertNullFromEncodedSegment) {
       std::make_shared<Table>(column_definitions, TableType::Data, Chunk::DEFAULT_SIZE, UseMvcc::Yes);
   Hyrise::get().storage_manager.add_table(target_table_name, target_table);
 
-  // Create source table and add NULL.
   const auto source_table =
       std::make_shared<Table>(column_definitions, TableType::Data, Chunk::DEFAULT_SIZE, UseMvcc::Yes);
-  source_table->append({NullValue{}});
   source_table->append({int32_t{1}});
+  source_table->append({NullValue{}});
+  source_table->append({int32_t{17}});
 
   source_table->last_chunk()->set_immutable();
 
@@ -542,7 +542,7 @@ TEST_F(OperatorsInsertTest, InsertNullFromEncodedSegment) {
   ChunkEncoder::encode_all_chunks(source_table);
 
   const auto source_segment = source_table->get_chunk(ChunkID{0})->get_segment(ColumnID{0});
-  EXPECT_FALSE(std::dynamic_pointer_cast<BaseValueSegment>(source_segment));
+  ASSERT_FALSE(std::dynamic_pointer_cast<BaseValueSegment>(source_segment));
 
   Hyrise::get().storage_manager.add_table(source_table_name, source_table);
 
@@ -555,13 +555,12 @@ TEST_F(OperatorsInsertTest, InsertNullFromEncodedSegment) {
   insert->execute();
   context->commit();
 
-  EXPECT_EQ(target_table->row_count(), 2);
+  ASSERT_EQ(target_table->row_count(), 3);
 
-  const auto inserted_null_variant = (*target_table->get_chunk(ChunkID{0})->get_segment(ColumnID{0}))[ChunkOffset{0}];
-  EXPECT_TRUE(variant_is_null(inserted_null_variant));
-
-  const auto inserted_int_variant = (*target_table->get_chunk(ChunkID{0})->get_segment(ColumnID{0}))[ChunkOffset{1}];
-  EXPECT_EQ(inserted_int_variant, AllTypeVariant{int32_t{1}});
+  const auto target_segment = target_table->get_chunk(ChunkID{0})->get_segment(ColumnID{0});
+  EXPECT_EQ((*target_segment)[ChunkOffset{0}], AllTypeVariant{int32_t{1}});
+  EXPECT_TRUE(variant_is_null((*target_segment)[ChunkOffset{1}]));
+  EXPECT_EQ((*target_segment)[ChunkOffset{2}], AllTypeVariant{int32_t{17}});
 }
 
 }  // namespace hyrise

@@ -33,7 +33,7 @@
     constexpr operator const T&() const {                                                                 \
       return t;                                                                                           \
     }                                                                                                     \
-    operator T&() {                                                                                       \
+    operator T&() [[clang::lifetimebound]] {                                                              \
       return t;                                                                                           \
     }                                                                                                     \
     constexpr bool operator==(const D& other) const {                                                     \

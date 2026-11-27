@@ -1,4 +1,5 @@
 #include <stdexcept>
+#include <utility>
 
 #include "base_test.hpp"
 #include "types.hpp"
@@ -6,6 +7,28 @@
 namespace hyrise {
 
 class TypesTest : public BaseTest {};
+
+TEST_F(TypesTest, BetweenToConditions) {
+  EXPECT_EQ(between_to_conditions(PredicateCondition::BetweenInclusive),
+            std::make_pair(PredicateCondition::GreaterThanEquals, PredicateCondition::LessThanEquals));
+  EXPECT_EQ(between_to_conditions(PredicateCondition::BetweenLowerExclusive),
+            std::make_pair(PredicateCondition::GreaterThan, PredicateCondition::LessThanEquals));
+  EXPECT_EQ(between_to_conditions(PredicateCondition::BetweenUpperExclusive),
+            std::make_pair(PredicateCondition::GreaterThanEquals, PredicateCondition::LessThan));
+  EXPECT_EQ(between_to_conditions(PredicateCondition::BetweenExclusive),
+            std::make_pair(PredicateCondition::GreaterThan, PredicateCondition::LessThan));
+}
+
+TEST_F(TypesTest, ConditionsToBetween) {
+  EXPECT_EQ(conditions_to_between(PredicateCondition::GreaterThanEquals, PredicateCondition::LessThanEquals),
+            PredicateCondition::BetweenInclusive);
+  EXPECT_EQ(conditions_to_between(PredicateCondition::GreaterThan, PredicateCondition::LessThanEquals),
+            PredicateCondition::BetweenLowerExclusive);
+  EXPECT_EQ(conditions_to_between(PredicateCondition::GreaterThanEquals, PredicateCondition::LessThan),
+            PredicateCondition::BetweenUpperExclusive);
+  EXPECT_EQ(conditions_to_between(PredicateCondition::GreaterThan, PredicateCondition::LessThan),
+            PredicateCondition::BetweenExclusive);
+}
 
 TEST_F(TypesTest, PredicateConditionNotFlippable) {
   EXPECT_THROW(flip_predicate_condition(PredicateCondition::BetweenInclusive), std::logic_error);
