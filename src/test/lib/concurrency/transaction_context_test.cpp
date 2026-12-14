@@ -170,7 +170,7 @@ TEST_F(TransactionContextTest, CommitWithFailedOperator) {
   EXPECT_ANY_THROW(context->commit());
 }
 
-void test_context_printing(auto context_modification, const std::string expected_phase) {
+void test_context_printing(auto context_modification, const std::string& expected_phase) {
   auto context = Hyrise::get().transaction_manager.new_transaction_context(AutoCommit::No);
   auto out = std::stringstream{};
 
@@ -202,7 +202,7 @@ TEST_F(TransactionContextTest, PrintRolledBackByUserTransactionPhase) {
       std::string{"RolledBackByUser"});
 }
 
-TEST_F(TransactionContextTest, PrintConflictedTransactionPhase) {
+TEST_F(TransactionContextTest, PrintRolledBackByConflict) {
   test_context_printing(
       [](auto& context) {
         context->rollback(RollbackReason::Conflict);

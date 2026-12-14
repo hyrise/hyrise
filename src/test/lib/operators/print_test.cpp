@@ -28,7 +28,7 @@ namespace hyrise {
 class OperatorsPrintTest : public BaseTest {
  protected:
   void SetUp() override {
-    TableColumnDefinitions column_definitions;
+    auto column_definitions = TableColumnDefinitions{};
     column_definitions.emplace_back("column_1", DataType::Int, true);
     column_definitions.emplace_back("column_2", DataType::String, false);
     _t = std::make_shared<Table>(column_definitions, TableType::Data, _chunk_size);
@@ -93,6 +93,7 @@ TEST_F(OperatorsPrintTest, TableColumnDefinitions) {
 
 TEST_F(OperatorsPrintTest, PrintEmptyChunk) {
   auto tab = Hyrise::get().storage_manager.get_table(_table_name);
+  tab->append({{17}, pmr_string{"Alexander"}});
   tab->append_mutable_chunk();
 
   auto tw = std::make_shared<TableWrapper>(tab);
@@ -100,9 +101,9 @@ TEST_F(OperatorsPrintTest, PrintEmptyChunk) {
 
   auto pr = std::make_shared<Print>(tw, PrintFlags::None, output);
   pr->execute();
-
   const auto output_string = output.str();
-  EXPECT_NE(output_string.find("Empty chunk."), std::string::npos);
+  EXPECT_NE(output_string.find("=== Chunk 0 ===\n|<ValueS>|<ValueS> |\n|      17|Alexander|"), std::string::npos);
+  EXPECT_NE(output_string.find("=== Chunk 1 ===\nEmpty chunk."), std::string::npos);
 }
 
 TEST_F(OperatorsPrintTest, FilledTable) {
