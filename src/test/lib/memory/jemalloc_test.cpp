@@ -28,9 +28,11 @@ TEST_F(JemallocTest, ConfigurationSettings) {
   GTEST_SKIP();
 #else
   const auto expected_int_settings = std::vector<std::pair<std::string, size_t>>{
-      {"opt.oversize_threshold", size_t{33554432}},
+      {"opt.oversize_threshold", size_t{32 * 1024 * 1024}},
       {"opt.dirty_decay_ms", size_t{4'000}},
-      {"opt.dirty_decay_ms", size_t{4'000}}};
+      {"opt.fuzzy_decay_ms", size_t{0}},
+      {"opt.lg_extent_max_active_fit", size_t{8}},
+      {"opt.background_thread", true}};
 
   auto int_setting = size_t{0};
   for (const auto& [setting_name, setting_value] : expected_int_settings) {
