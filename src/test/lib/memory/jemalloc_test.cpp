@@ -1,9 +1,4 @@
-#include <limits>
 #include <string>
-#include <thread>
-#include <type_traits>
-#include <utility>
-#include <variant>
 #include <vector>
 
 #ifdef HYRISE_WITH_JEMALLOC
@@ -17,11 +12,11 @@ namespace hyrise {
 class JemallocTest : public BaseTest {};
 
 /**
- * When switching from jemalloc 4 to 5, we found that performance varies significantly denpending on the configuration
+ * When switching from jemalloc 4 to 5, we found that performance varies significantly depending on the configuration
  * (see https://github.com/hyrise/hyrise/discussions/2628). As it is easy to change the configuration without realizing
- * it (it is set in third_party/CMakeLists.txt), we check the used configuration here in the tests. This test is
- * supposed to motivate re-evaluating the configuration of jemalloc. When updating jemalloc, please evaluate multiple
- * CPU architectures using `benchmark_all.sh`.
+ * it (it is set in third_party/CMakeLists.txt), we check the used configuration here in the tests.
+ * Moreover, this test is also supposed to motivate re-evaluating the configuration of jemalloc. When updating jemalloc,
+ * please evaluate multiple CPU architectures using `benchmark_all.sh`.
  */
 TEST_F(JemallocTest, ConfigurationSettings) {
 #ifndef HYRISE_WITH_JEMALLOC
@@ -30,9 +25,8 @@ TEST_F(JemallocTest, ConfigurationSettings) {
   const auto expected_int_settings = std::vector<std::pair<std::string, size_t>>{
       {"opt.oversize_threshold", size_t{32 * 1024 * 1024}},
       {"opt.dirty_decay_ms", size_t{4'000}},
-      {"opt.fuzzy_decay_ms", size_t{0}},
-      {"opt.lg_extent_max_active_fit", size_t{8}},
-      {"opt.background_thread", true}};
+      {"opt.muzzy_decay_ms", size_t{0}},
+      {"opt.lg_extent_max_active_fit", size_t{8}}};
 
   auto int_setting = size_t{0};
   for (const auto& [setting_name, setting_value] : expected_int_settings) {

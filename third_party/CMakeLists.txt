@@ -130,10 +130,8 @@ if(NOT APPLE)
     message(FATAL_ERROR "jemalloc cannot be built with whitespaces in the directory path. Please make sure Hyrise is being compiled with a path not containing any whitespaces.")
   endif()
 
-  # The following configuration for jemalloc is used since we switched from jemalloc 4 to 5.3. As found by others as
-  # well (see https://github.com/jemalloc/jemalloc/issues/1621), setting oversize_threshold to 0 helps to alleviate most
-  # performance regression for multi-threaded applications. Further, we use the recommended performance tuning settings
-  # (see https://github.com/jemalloc/jemalloc/blob/dev/TUNING.md) for high resource consumption applications. However,
+  # The following configuration for jemalloc is used since we switched from jemalloc 4 to dev (latest tag is 5.4). We
+  # use the recommended performance tuning settings (see https://github.com/jemalloc/jemalloc/blob/dev/TUNING.md) for high resource consumption applications. However,
   # there is an issue with jemalloc's percpu_arena setting that does not work well with CPU affinities (e.g., when using
   # numactl). The workaround is to explicitely set `narenas` to the number of cores (which is also the default; see
   # https://github.com/jemalloc/jemalloc/issues/2054).
@@ -143,7 +141,12 @@ if(NOT APPLE)
   set(JEMALLOC_CONFIG "--with-malloc-conf=\"oversize_threshold:33554432,background_thread:true,percpu_arena:percpu,metadata_thp:auto,muzzy_decay_ms:0,dirty_decay_ms:4000,lg_extent_max_active_fit:8\"")
 
   # Determine thread count for parallel `make` of jemalloc lib.
-  execute_process(COMMAND bash "-c" "getconf _NPROCESSORS_ONLN" OUTPUT_VARIABLE JEMALLOC_THREAD_COUNT OUTPUT_STRIP_TRAILING_WHITESPACE)
+  include(ProcessorCount)
+  ProcessorCount(JEMALLOC_THREAD_COUNT)
+
+  if(JEMALLOC_THREAD_COUNT EQUAL 0)
+      set(JEMALLOC_THREAD_COUNT 1)
+  endif()
 
   include(ExternalProject)
   set(JEMALLOC_COMPILER_ENVIRONMENT "CC=\"${CMAKE_C_COMPILER_LAUNCHER} ${CMAKE_C_COMPILER}\" CXX=\"${CMAKE_CXX_COMPILER_LAUNCHER} ${CMAKE_CXX_COMPILER}\"")
