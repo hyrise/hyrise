@@ -1,4 +1,5 @@
 #include <string>
+#include <utility>
 #include <vector>
 
 #ifdef HYRISE_WITH_JEMALLOC
@@ -28,34 +29,34 @@ TEST_F(JemallocTest, ConfigurationSettings) {
       {"opt.muzzy_decay_ms", size_t{0}},
       {"opt.lg_extent_max_active_fit", size_t{8}}};
 
-  auto int_setting = size_t{0};
   for (const auto& [setting_name, setting_value] : expected_int_settings) {
     SCOPED_TRACE(setting_name);
+    auto setting = size_t{0};
     auto setting_size = sizeof(size_t);
-    const auto return_code = mallctl(setting_name.c_str(), &int_setting, &setting_size, nullptr, 0);
+    const auto return_code = mallctl(setting_name.c_str(), &setting, &setting_size, nullptr, 0);
     ASSERT_EQ(return_code, 0);
-    EXPECT_EQ(int_setting, setting_value);
+    EXPECT_EQ(setting, setting_value);
   }
 
   const auto expected_string_settings = std::vector<std::pair<std::string, std::string>>{
       {"opt.percpu_arena", std::string{"percpu"}},
       {"opt.metadata_thp", std::string{"auto"}}};
 
-  auto char_setting = "";
   for (const auto& [setting_name, setting_value] : expected_string_settings) {
     SCOPED_TRACE(setting_name);
-    auto setting_size = sizeof(char_setting);
-    const auto return_code = mallctl(setting_name.c_str(), &char_setting, &setting_size, nullptr, 0);
+    auto setting = "";
+    auto setting_size = sizeof(setting);
+    const auto return_code = mallctl(setting_name.c_str(), &setting, &setting_size, nullptr, 0);
     ASSERT_EQ(return_code, 0);
-    EXPECT_EQ(char_setting, setting_value);
+    EXPECT_EQ(setting, setting_value);
   }
 
   const auto setting_name = std::string{"opt.background_thread"};
-  auto bool_setting = false;
+  auto setting = false;
   auto setting_size = sizeof(bool);
-  const auto return_code = mallctl(setting_name.c_str(), &bool_setting, &setting_size, nullptr, 0);
+  const auto return_code = mallctl(setting_name.c_str(), &setting, &setting_size, nullptr, 0);
   ASSERT_EQ(return_code, 0);
-  EXPECT_EQ(bool_setting, true);
+  EXPECT_EQ(setting, true);
 #endif
 }
 
