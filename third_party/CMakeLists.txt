@@ -130,22 +130,28 @@ if(NOT APPLE)
     message(FATAL_ERROR "jemalloc cannot be built with whitespaces in the directory path. Please make sure Hyrise is being compiled with a path not containing any whitespaces.")
   endif()
 
-  # The following configuration for jemalloc is used since we switched from jemalloc 4 to dev (latest tag is 5.4). We
-  # use the recommended performance tuning settings (see https://github.com/jemalloc/jemalloc/blob/dev/TUNING.md) for high resource consumption applications. However,
-  # there is an issue with jemalloc's percpu_arena setting that does not work well with CPU affinities (e.g., when using
-  # numactl). The workaround is to explicitely set `narenas` to the number of cores (which is also the default; see
-  # https://github.com/jemalloc/jemalloc/issues/2054).
-  # We obtained the knob values by starting with values used by ClickHouse and Apache Doris and subsequently adapted
-  # them with a (small) set of benchmarks. The current values (especially the decay values) are optimized for
-  # performance, if memory consumption becomes an issue, lowering these values is a good option.
-  set(JEMALLOC_CONFIG "--with-malloc-conf=\"oversize_threshold:33554432,background_thread:true,percpu_arena:percpu,metadata_thp:auto,muzzy_decay_ms:0,dirty_decay_ms:4000,lg_extent_max_active_fit:8\"")
+  # To obtain the current configuration, we started with jemalloc's recommended performance tuning settings (see
+  # https://github.com/jemalloc/jemalloc/blob/dev/TUNING.md) and further added some settings used in ClickHouse (see
+  # https://github.com/ClickHouse/ClickHouse/blob/28e35c5af649b94fbebd077ef6fe2160075227bb/contrib/jemalloc-cmake/CMakeLists.txt).
+  # We obtained the final configuration by a grid search over different configurations for TPC-H (single- and
+  # multi-threaded), evaluating performance and max RSS (for more information, see #2778).
+  # We use jemalloc's dev branch to make sure we can use percpu_arena:percpu (fixed with fc22b8b).
+  string(CONCAT JEMALLOC_CONFIG
+    "--with-malloc-conf=\""
+    "oversize_threshold:33554432,"
+    "background_thread:true,"
+    "percpu_arena:percpu,"
+    "metadata_thp:auto,"
+    "muzzy_decay_ms:0,"
+    "dirty_decay_ms:4000,"
+    "lg_extent_max_active_fit:8\""
+  )
 
   # Determine thread count for parallel `make` of jemalloc lib.
   include(ProcessorCount)
   ProcessorCount(JEMALLOC_THREAD_COUNT)
-
   if(JEMALLOC_THREAD_COUNT EQUAL 0)
-      set(JEMALLOC_THREAD_COUNT 1)
+    set(JEMALLOC_THREAD_COUNT 1)
   endif()
 
   include(ExternalProject)
