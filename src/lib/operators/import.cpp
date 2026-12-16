@@ -136,8 +136,8 @@ std::shared_ptr<const Table> Import::_on_execute() {
     existing_table->last_chunk()->set_immutable();
   }
 
-  existing_table->set_table_statistics(TableStatistics::from_table(*existing_table));
-  generate_chunk_pruning_statistics(existing_table);
+  table->set_table_statistics(TableStatistics::from_table(*table));
+  generate_chunk_pruning_statistics(table);
 
   // We must match ImportNode::output_expressions.
   return nullptr;

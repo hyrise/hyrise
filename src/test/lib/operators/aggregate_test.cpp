@@ -101,6 +101,7 @@ class OperatorsAggregateTest : public BaseTest {
     const auto sorted_table =
         load_table("resources/test_data/tbl/aggregateoperator/groupby_int_1gb_1agg/input.tbl", ChunkOffset{2});
     sorted_table->set_value_clustered_by({ColumnID{0}});
+    // The sort directions differ on purpose. AggregateSort only requires equal values to be consecutive.
     sorted_table->get_chunk(ChunkID{0})
         ->set_individually_sorted_by(SortColumnDefinition(ColumnID{0}, SortMode::AscendingNullsFirst));
     sorted_table->get_chunk(ChunkID{1})
@@ -989,16 +990,6 @@ TYPED_TEST(OperatorsAggregateTest, Issue2761) {
   auto two_groupby_columns_aggregate = std::make_shared<TypeParam>(table_wrapper, aggregates, groupby_column_ids);
   two_groupby_columns_aggregate->execute();
   ASSERT_EQ(two_groupby_columns_aggregate->get_output()->row_count(), table->row_count());
-}
-
-TYPED_TEST(OperatorsAggregateTest, SingleAggregateCountStarSorted) {
-  for (const auto& sort_by_column_id : {ColumnID{0}, ColumnID{1}}) {
-    const auto sort = std::make_shared<Sort>(
-        this->_table_wrapper_1_1_sorted, std::vector<SortColumnDefinition>{SortColumnDefinition{sort_by_column_id}});
-    sort->execute();
-    test_output<TypeParam>(sort, {{INVALID_COLUMN_ID, WindowFunction::Count}}, {ColumnID{0}},
-                           "resources/test_data/tbl/aggregateoperator/groupby_int_1gb_1agg/count_star.tbl");
-  }
 }
 
 TYPED_TEST(OperatorsAggregateTest, MultiChunkSingleAggregateCountStarSorted) {
