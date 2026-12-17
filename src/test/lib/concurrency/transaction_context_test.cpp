@@ -189,7 +189,7 @@ void test_context_printing(auto context_modification, const std::string& expecte
 TEST_F(TransactionContextTest, PrintCommitTransactionPhase) {
   test_context_printing(
       [](auto& context) {
-        context->commit_async([](TransactionID) {});
+        context->commit();
       },
       std::string{"Committed"});
 }

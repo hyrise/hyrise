@@ -79,7 +79,7 @@ TEST_F(OperatorsPrintTest, TableColumnDefinitions) {
   auto pr = std::make_shared<Print>(_gt, PrintFlags::None, output);
   pr->execute();
 
-  // check if table is correctly passed
+  // Check if table is correctly passed.
   EXPECT_EQ(pr->get_output(), _gt->get_output());
 
   auto output_string = output.str();
@@ -92,15 +92,11 @@ TEST_F(OperatorsPrintTest, TableColumnDefinitions) {
 }
 
 TEST_F(OperatorsPrintTest, PrintEmptyChunk) {
-  auto tab = Hyrise::get().storage_manager.get_table(_table_name);
-  tab->append({{17}, pmr_string{"Alexander"}});
-  tab->append_mutable_chunk();
+  _t->append({{17}, pmr_string{"Alexander"}});
+  _t->append_mutable_chunk();
 
-  auto tw = std::make_shared<TableWrapper>(tab);
-  tw->execute();
+  Print::print(_t, PrintFlags::None, output);
 
-  auto pr = std::make_shared<Print>(tw, PrintFlags::None, output);
-  pr->execute();
   const auto output_string = output.str();
   EXPECT_NE(output_string.find("=== Chunk 0 ===\n|<ValueS>|<ValueS> |\n|      17|Alexander|"), std::string::npos);
   EXPECT_NE(output_string.find("=== Chunk 1 ===\nEmpty chunk."), std::string::npos);
@@ -121,12 +117,12 @@ TEST_F(OperatorsPrintTest, FilledTable) {
   const auto print = std::make_shared<Print>(gt, PrintFlags::None, output);
   print->execute();
 
-  // check if table is correctly passed
+  // Check if table is correctly passed.
   EXPECT_EQ(print->get_output(), gt->get_output());
 
   auto output_string = output.str();
 
-  // check the line count of the output string
+  // Check the line count of the output string.
   size_t line_count = std::count(output_string.begin(), output_string.end(), '\n');
   size_t expected_line_count = 4 + 12 * chunk_count;  // 4 header lines + all 10-line chunks with chunk header
   EXPECT_EQ(line_count, expected_line_count);
@@ -135,7 +131,7 @@ TEST_F(OperatorsPrintTest, FilledTable) {
   auto non_existing_chunk_header = std::string("Chunk ").append(std::to_string(chunk_count));
   EXPECT_TRUE(output_string.find(non_existing_chunk_header) == std::string::npos);
 
-  // remove spaces for some simple tests
+  // Remove spaces for some simple tests.
   output_string.erase(remove_if(output_string.begin(), output_string.end(), isspace), output_string.end());
   EXPECT_TRUE(output_string.find("|9|b|") != std::string::npos);
   EXPECT_TRUE(output_string.find("|7|z|") != std::string::npos);
@@ -152,9 +148,9 @@ TEST_F(OperatorsPrintTest, GetColumnWidths) {
     auto pr_wrap = std::make_shared<PrintWrapper>(_gt);
     auto print_lengths = pr_wrap->test_column_string_widths(min, max);
 
-    // we have two columns, thus two 'lengths'
+    // We have two columns, thus two 'lengths'.
     ASSERT_EQ(print_lengths.size(), static_cast<size_t>(2));
-    // with empty columns and short column names, we should see the minimal lengths
+    // With empty columns and short column names, we should see the minimal lengths.
     EXPECT_EQ(print_lengths.at(0), static_cast<size_t>(min));
     EXPECT_EQ(print_lengths.at(1), static_cast<size_t>(min));
   }
@@ -285,11 +281,11 @@ TEST_F(OperatorsPrintTest, DirectInstantiations) {
       "|     int|  string|\n"
       "|    null|not null|\n";
 
-  std::ostringstream output_ss_op_inst;
+  auto output_ss_op_inst = std::ostringstream{};
   Print::print(_gt, PrintFlags::None, output_ss_op_inst);
   EXPECT_EQ(output_ss_op_inst.str(), expected_output);
 
-  std::ostringstream output_ss_tab_inst;
+  auto output_ss_tab_inst = std::ostringstream{};
   Print::print(_t, PrintFlags::None, output_ss_tab_inst);
   EXPECT_EQ(output_ss_tab_inst.str(), expected_output);
 }
@@ -363,7 +359,7 @@ TEST_F(OperatorsPrintTest, EmptyTable) {
   auto wrap = std::make_shared<TableWrapper>(tab);
   wrap->execute();
 
-  std::ostringstream output;
+  auto output = std::ostringstream{};
   auto wrapper = PrintWrapper(wrap, PrintFlags::None, output);
   wrapper.execute();
 
