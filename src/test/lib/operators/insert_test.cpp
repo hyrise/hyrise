@@ -526,7 +526,7 @@ TEST_F(OperatorsInsertTest, QueryTableWithoutChunks) {
 
   const auto [status, tables] = SQLPipelineBuilder{"SELECT * FROM empty_table"}.create_pipeline().get_result_tables();
   EXPECT_EQ(status, SQLPipelineStatus::Success);
-  EXPECT_EQ(tables.size(), 1);
+  ASSERT_EQ(tables.size(), 1);
   EXPECT_TRUE(tables[0]->empty());
 }
 
