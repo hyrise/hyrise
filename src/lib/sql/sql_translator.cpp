@@ -1,6 +1,6 @@
 #include "sql_translator.hpp"
 
-#include <string.h>  // NOLINT(modernize-deprecated-headers): strnlen is POSIX-only
+#include <string.h>  // NOLINT(hicpp-deprecated-headers,modernize-deprecated-headers): strnlen is POSIX-only
 
 #include <algorithm>
 #include <cstddef>
