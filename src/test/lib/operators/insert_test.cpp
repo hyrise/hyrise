@@ -519,9 +519,20 @@ TEST_F(OperatorsInsertTest, MarkMultipleChunksImmutable) {
   }
 }
 
+TEST_F(OperatorsInsertTest, QueryTableWithoutChunks) {
+  const auto table =
+      Table::create_dummy_table(TableColumnDefinitions{TableColumnDefinition("column", DataType::Int, false)});
+  Hyrise::get().storage_manager.add_table("empty_table", table);
+
+  const auto [status, tables] = SQLPipelineBuilder{"SELECT * FROM empty_table"}.create_pipeline().get_result_tables();
+  EXPECT_EQ(status, SQLPipelineStatus::Success);
+  ASSERT_EQ(tables.size(), 1);
+  EXPECT_TRUE(tables[0]->empty());
+}
+
 TEST_F(OperatorsInsertTest, InsertNullFromEncodedSegment) {
-  auto target_table_name = "target_table";
-  auto source_table_name = "source_table";
+  const auto target_table_name = std::string{"target_table"};
+  const auto source_table_name = std::string{"source_table"};
 
   // Create target table with a nullable column.
   auto column_definitions = TableColumnDefinitions{};
