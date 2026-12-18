@@ -130,6 +130,30 @@ if(NOT APPLE)
     message(FATAL_ERROR "jemalloc cannot be built with whitespaces in the directory path. Please make sure Hyrise is being compiled with a path not containing any whitespaces.")
   endif()
 
+  # To obtain the current configuration, we started with jemalloc's recommended performance tuning settings (see
+  # https://github.com/jemalloc/jemalloc/blob/dev/TUNING.md) and further added some settings used in ClickHouse (see
+  # https://github.com/ClickHouse/ClickHouse/blob/28e35c5af649b94fbebd077ef6fe2160075227bb/contrib/jemalloc-cmake/CMakeLists.txt).
+  # We obtained the final configuration by a grid search over different configurations for TPC-H (single- and
+  # multi-threaded), evaluating performance and max RSS (for more information, see #2778).
+  # We use jemalloc's dev branch to make sure we can use percpu_arena:percpu (fixed with fc22b8b).
+  string(CONCAT JEMALLOC_CONFIG
+    "--with-malloc-conf=\""
+    "oversize_threshold:33554432,"
+    "background_thread:true,"
+    "percpu_arena:percpu,"
+    "metadata_thp:auto,"
+    "muzzy_decay_ms:0,"
+    "dirty_decay_ms:4000,"
+    "lg_extent_max_active_fit:8\""
+  )
+
+  # Determine thread count for parallel `make` of jemalloc lib.
+  include(ProcessorCount)
+  ProcessorCount(JEMALLOC_THREAD_COUNT)
+  if(JEMALLOC_THREAD_COUNT EQUAL 0)
+    set(JEMALLOC_THREAD_COUNT 1)
+  endif()
+
   include(ExternalProject)
   set(JEMALLOC_COMPILER_ENVIRONMENT "CC=\"${CMAKE_C_COMPILER_LAUNCHER} ${CMAKE_C_COMPILER}\" CXX=\"${CMAKE_CXX_COMPILER_LAUNCHER} ${CMAKE_CXX_COMPILER}\"")
   externalproject_add(
@@ -137,11 +161,13 @@ if(NOT APPLE)
 
       SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/jemalloc
       BINARY_DIR ${CMAKE_CURRENT_BINARY_DIR}/jemalloc
-      # Executing autoconf and the configure script with suppressed output, only printing it in case of non-zero return
-      CONFIGURE_COMMAND bash -c "cd <SOURCE_DIR> && if [ ! -f ./configure ] $<SEMICOLON> then autoconf $<SEMICOLON> fi && \
-                                 cd <BINARY_DIR> && output=$(${JEMALLOC_COMPILER_ENVIRONMENT} <SOURCE_DIR>/configure --prefix=<BINARY_DIR> 2>&1) || \
+
+
+      # Executing autoconf and the configure script with suppressed output, only printing it in case of non-zero return.
+      CONFIGURE_COMMAND bash -c "cd <SOURCE_DIR> && autoconf && \
+                                 cd <BINARY_DIR> && output=$(${JEMALLOC_COMPILER_ENVIRONMENT} <SOURCE_DIR>/configure --prefix=<BINARY_DIR> ${JEMALLOC_CONFIG} 2>&1) || \
                                  (printf \"$output\\n\" && false)"
-      BUILD_COMMAND bash -c "output=$(${MAC_INCLUDES} make 2>&1) || (printf \"$output\\n\" && false)"
+      BUILD_COMMAND bash -c "output=$(${MAC_INCLUDES} make -j ${JEMALLOC_THREAD_COUNT} 2>&1) || (printf \"$output\\n\" && false)"
       INSTALL_COMMAND false  # install should never be called, this is a safe guard that fails if it is
       STEP_TARGETS build
       BUILD_BYPRODUCTS ${JEMALLOC_LIB_PATH}
