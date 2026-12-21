@@ -282,7 +282,7 @@ TEST_F(OperatorsImportTest, ExistingTableImmutable) {
   const auto existing_table =
       CsvParser::create_table_from_meta_file("resources/test_data/csv/float.csv.json", ChunkOffset{2});
 
-  // Add a chunk that should be immutable and encoded.
+  // Add an immutable chunk and encode the full table afterwards.
   existing_table->append({AllTypeVariant{42.0f}});
   existing_table->append({AllTypeVariant{67.0f}});
   existing_table->last_chunk()->set_immutable();
