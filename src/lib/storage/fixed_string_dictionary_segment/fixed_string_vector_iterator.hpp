@@ -39,7 +39,7 @@ class FixedStringIterator : public boost::iterator_facade<FixedStringIterator<on
     return *this;
   }
 
-  FixedString operator[](std::ptrdiff_t offset) const {
+  DereferenceValue operator[](std::ptrdiff_t offset) const {
     return *(*this + offset);
   }
 
