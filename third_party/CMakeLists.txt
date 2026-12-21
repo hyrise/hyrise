@@ -164,7 +164,8 @@ if(NOT APPLE)
 
 
       # Executing autoconf and the configure script with suppressed output, only printing it in case of non-zero return.
-      CONFIGURE_COMMAND bash -c "cd <SOURCE_DIR> && autoconf && \
+      # We always run autoconf as running it conditionally caused
+      CONFIGURE_COMMAND bash -c "cd <SOURCE_DIR> && if [ ! -f ./configure ] $<SEMICOLON> then autoconf $<SEMICOLON> fi && \
                                  cd <BINARY_DIR> && output=$(${JEMALLOC_COMPILER_ENVIRONMENT} <SOURCE_DIR>/configure --prefix=<BINARY_DIR> ${JEMALLOC_CONFIG} 2>&1) || \
                                  (printf \"$output\\n\" && false)"
       BUILD_COMMAND bash -c "output=$(${MAC_INCLUDES} make -j ${JEMALLOC_THREAD_COUNT} 2>&1) || (printf \"$output\\n\" && false)"
