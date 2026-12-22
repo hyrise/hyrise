@@ -204,6 +204,7 @@ set(
     lib/storage/encoded_segment_test.cpp
     lib/storage/encoded_string_segment_test.cpp
     lib/storage/encoding_test.hpp
+    lib/storage/segment_encoding_utils_test.cpp
     lib/storage/fixed_string_dictionary_segment/fixed_string_test.cpp
     lib/storage/fixed_string_dictionary_segment/fixed_string_vector_test.cpp
     lib/storage/fixed_string_dictionary_segment_test.cpp
@@ -216,6 +217,7 @@ set(
     lib/storage/index/multi_segment_index_test.cpp
     lib/storage/index/partial_hash/partial_hash_index_test.cpp
     lib/storage/index/single_segment_index_test.cpp
+    lib/storage/index/table_index_statistics_test.cpp
     lib/storage/iterables_test.cpp
     lib/storage/lz4_segment_test.cpp
     lib/storage/materialize_test.cpp
@@ -231,6 +233,7 @@ set(
     lib/storage/table_test.cpp
     lib/storage/value_segment_test.cpp
     lib/tasks/chunk_compression_task_test.cpp
+    lib/types_test.cpp
     lib/utils/atomic_max_test.cpp
     lib/utils/check_table_equal_test.cpp
     lib/utils/pruning_utils_test.cpp
