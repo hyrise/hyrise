@@ -111,6 +111,11 @@ struct KeySchemaChoice {
  * bucket) fits them; the type dispatch itself happens in resolve_key_schema.
  */
 inline KeySchemaChoice choose_key_schema(const std::vector<ColumnID>& group_by_column_ids, const Table& input_table) {
+  return {.composition = KeyComposition::Mixed,
+          .short_packed_width = 0,
+          .string_budget = choose_string_key_budget(group_by_column_ids, input_table, DICTIONARY_BOUND_SCAN_LIMIT)};
+
+  /*
   auto has_string = false;
   auto has_numeric = false;
   for (const auto column_id : group_by_column_ids) {
@@ -129,6 +134,7 @@ inline KeySchemaChoice choose_key_schema(const std::vector<ColumnID>& group_by_c
   return {.composition = has_numeric ? KeyComposition::Mixed : KeyComposition::StringOnly,
           .short_packed_width = 0,
           .string_budget = choose_string_key_budget(group_by_column_ids, input_table, DICTIONARY_BOUND_SCAN_LIMIT)};
+  */
 }
 
 /**

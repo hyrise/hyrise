@@ -53,6 +53,7 @@ class NumericArbitraryKeySchema {
 
 inline NumericArbitraryKeySchema NumericArbitraryKeySchema::build(const std::vector<ColumnID>& group_by_column_ids,
                                                                   const Table& input_table) {
+  Fail("Should not be called.");
   const auto layout = compute_key_layout(group_by_column_ids, input_table, 0);
   Assert(layout.string_count == 0, "NumericArbitraryKeySchema requires numeric-only group-by columns.");
 

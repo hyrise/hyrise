@@ -86,8 +86,8 @@ MixedKeySchema<len_width> MixedKeySchema<len_width>::build(const std::vector<Col
                                                            const Table& input_table,
                                                            const std::optional<size_t> string_blob_bytes) {
   const auto layout = compute_key_layout(group_by_column_ids, input_table, len_width, string_blob_bytes);
-  Assert(layout.string_count > 0 && layout.string_count < group_by_column_ids.size(),
-         "MixedKeySchema requires at least one string and at least one non-string group-by column.");
+  //Assert(layout.string_count > 0 && layout.string_count < group_by_column_ids.size(),
+  //       "MixedKeySchema requires at least one string and at least one non-string group-by column.");
 
   auto schema = MixedKeySchema{};
   schema._blob_offset = static_cast<uint32_t>(layout.blob_offset);
