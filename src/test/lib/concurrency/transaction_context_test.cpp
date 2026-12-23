@@ -51,20 +51,20 @@ class CommitFuncOp : public AbstractReadWriteOperator {
   }
 
  protected:
-  std::shared_ptr<const Table> _on_execute(std::shared_ptr<TransactionContext> context) override {
+  std::shared_ptr<const Table> _on_execute(std::shared_ptr<TransactionContext> /*context*/) override {
     return nullptr;
   }
 
   std::shared_ptr<AbstractOperator> _on_deep_copy(
-      const std::shared_ptr<AbstractOperator>& copied_left_input,
-      const std::shared_ptr<AbstractOperator>& copied_right_input,
-      std::unordered_map<const AbstractOperator*, std::shared_ptr<AbstractOperator>>& copied_ops) const override {
+      const std::shared_ptr<AbstractOperator>& /*copied_left_input*/,
+      const std::shared_ptr<AbstractOperator>& /*copied_right_input*/,
+      std::unordered_map<const AbstractOperator*, std::shared_ptr<AbstractOperator>>& /*copied_ops*/) const override {
     Fail("Unexpected function call");
   }
 
-  void _on_set_parameters(const std::unordered_map<ParameterID, AllTypeVariant>& parameters) override {}
+  void _on_set_parameters(const std::unordered_map<ParameterID, AllTypeVariant>& /*parameters*/) override {}
 
-  void _on_commit_records(const CommitID cid) override {
+  void _on_commit_records(const CommitID /*cid*/) override {
     _func();
   }
 
@@ -168,6 +168,46 @@ TEST_F(TransactionContextTest, CommitWithFailedOperator) {
   auto context = manager().new_transaction_context(AutoCommit::No);
   context->rollback(RollbackReason::Conflict);
   EXPECT_ANY_THROW(context->commit());
+}
+
+void test_context_printing(auto context_modification, const std::string& expected_phase) {
+  auto context = Hyrise::get().transaction_manager.new_transaction_context(AutoCommit::No);
+  auto out = std::stringstream{};
+
+  const auto expected_active = std::string{"Active"};
+  out << context->phase();
+
+  EXPECT_EQ(expected_active, out.str());
+  out.str(std::string());
+
+  context_modification(context);
+  out << context->phase();
+
+  EXPECT_EQ(expected_phase, out.str());
+}
+
+TEST_F(TransactionContextTest, PrintCommitTransactionPhase) {
+  test_context_printing(
+      [](auto& context) {
+        context->commit();
+      },
+      std::string{"Committed"});
+}
+
+TEST_F(TransactionContextTest, PrintRolledBackByUserTransactionPhase) {
+  test_context_printing(
+      [](auto& context) {
+        context->rollback(RollbackReason::User);
+      },
+      std::string{"RolledBackByUser"});
+}
+
+TEST_F(TransactionContextTest, PrintRolledBackByConflict) {
+  test_context_printing(
+      [](auto& context) {
+        context->rollback(RollbackReason::Conflict);
+      },
+      std::string{"RolledBackAfterConflict"});
 }
 
 }  // namespace hyrise

@@ -129,10 +129,13 @@ std::shared_ptr<const Table> Import::_on_execute() {
     existing_table->last_chunk()->set_immutable();
   }
 
+  // While appending the additional chunks, we have to make all of them immutable. This is because we cannot easily
+  // determine or change the encoding of their segments at this point.
   const auto chunk_count = table->chunk_count();
   for (auto chunk_id = ChunkID{0}; chunk_id < chunk_count; ++chunk_id) {
     const auto chunk = table->get_chunk(chunk_id);
     existing_table->append_chunk(chunk->segments(), chunk->mvcc_data());
+    existing_table->last_chunk()->set_immutable();
   }
 
   table->set_table_statistics(TableStatistics::from_table(*table));
@@ -149,6 +152,6 @@ std::shared_ptr<AbstractOperator> Import::_on_deep_copy(
   return std::make_shared<Import>(filename, _tablename, _chunk_size, _file_type, _target_encoding);
 }
 
-void Import::_on_set_parameters(const std::unordered_map<ParameterID, AllTypeVariant>& parameters) {}
+void Import::_on_set_parameters(const std::unordered_map<ParameterID, AllTypeVariant>& /*parameters*/) {}
 
 }  // namespace hyrise

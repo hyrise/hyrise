@@ -123,7 +123,7 @@ try {
 
             // Configure the rest in parallel. We use unity builds to decrease build times. The only exceptions are the
             // clang-tidy and precompiled-headers build as they might otherwise miss some issues (e.g., missing includes).
-            sh "mkdir clang-debug-tidy && cd clang-debug-tidy &&                                         ${cmake} ${debug}          ${clang}                      ${ninja} -DENABLE_CLANG_TIDY=ON .. &\
+            sh "mkdir clang-debug-tidy && cd clang-debug-tidy &&                                         ${cmake} ${debug}          ${clang}                      ${ninja} -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DCMAKE_DISABLE_PRECOMPILE_HEADERS=On .. &\
             mkdir clang-debug-unity-odr && cd clang-debug-unity-odr &&                                   ${cmake} ${debug}          ${clang}   ${unity}           ${ninja} -DCMAKE_UNITY_BUILD_BATCH_SIZE=0 .. &\
             mkdir clang-debug-disable-precompile-headers && cd clang-debug-disable-precompile-headers && ${cmake} ${debug}          ${clang}                      ${ninja} -DCMAKE_DISABLE_PRECOMPILE_HEADERS=On .. &\
             mkdir clang-debug-addr-ub-leak-sanitizers && cd clang-debug-addr-ub-leak-sanitizers &&       ${cmake} ${debug}          ${clang}   ${unity}           ${ninja} -DENABLE_ADDR_UB_LEAK_SANITIZATION=ON .. &\
@@ -140,27 +140,31 @@ try {
           parallel clangDebug: {
             stage("clang-debug") {
               // We build clang-debug using make to test make once (and clang-debug is the fastest build).
-              sh "cd clang-debug && make all -j \$(( \$(nproc) / 4))"
-              sh "./clang-debug/hyriseTest clang-debug ${exclude_stddev_tests}"
+              sh "cd clang-debug && make all -j \$(( \$(nproc) / 5))"
+              sh "./clang-debug/hyriseTest clang-debug"
             }
           }, clang19Debug: {
             stage("clang-19-debug") {
-              sh "cd clang-19-debug && ninja all -j \$(( \$(nproc) / 4))"
-              sh "./clang-19-debug/hyriseTest clang-19-debug ${exclude_stddev_tests}"
+              sh "cd clang-19-debug && ninja all -j \$(( \$(nproc) / 5))"
+              sh "./clang-19-debug/hyriseTest clang-19-debug"
             }
           }, gccDebug: {
             stage("gcc-debug") {
-              sh "cd gcc-debug && ninja all -j \$(( \$(nproc) / 4))"
-              sh "cd gcc-debug && ./hyriseTest ${exclude_stddev_tests}"
+              sh "cd gcc-debug && ninja all -j \$(( \$(nproc) / 5))"
+              sh "cd gcc-debug && ./hyriseTest"
             }
           }, gcc13Debug: {
             stage("gcc-13-debug") {
-              sh "cd gcc-13-debug && ninja all -j \$(( \$(nproc) / 4))"
-              sh "cd gcc-13-debug && ./hyriseTest ${exclude_stddev_tests}"
+              sh "cd gcc-13-debug && ninja all -j \$(( \$(nproc) / 5))"
+              sh "cd gcc-13-debug && ./hyriseTest"
             }
           }, lint: {
             stage("Linting") {
               sh "scripts/lint.sh"
+            }
+          }, clangDebugTidy: {
+            stage("clang-debug:tidy-changed-files") {
+              sh "bash ./scripts/clang_tidy.sh clang-debug-tidy \$(( \$(nproc) / 5 ))"
             }
           }
 
@@ -228,13 +232,12 @@ try {
                 Utils.markStageSkippedForConditional("clangDebugUnityODR")
               }
             }
-          }, clangDebugTidy: {
-            stage("clang-debug:tidy") {
+          }, clangDebugTidyAllIncludingTUs: {
+            stage("clang-debug:tidy-all-including-tus") {
               if (env.BRANCH_NAME == 'master' || full_ci) {
-                // We do not run tidy checks on the src/test folder, so there is no point in running the expensive clang-tidy for those files
-                sh "cd clang-debug-tidy && ninja hyrise_impl hyriseBenchmarkFileBased hyriseBenchmarkTPCH hyriseBenchmarkTPCDS hyriseBenchmarkJoinOrder hyriseConsole hyriseServer hyriseMvccDeletePlugin hyriseUccDiscoveryPlugin -k 0 -j \$(( \$(nproc) / 2))"
+                sh "CLANG_TIDY_ALL_INCLUDING_TUS=1 bash ./scripts/clang_tidy.sh clang-debug-tidy \$(( \$(nproc) / 4 ))"
               } else {
-                Utils.markStageSkippedForConditional("clangDebugTidy")
+                Utils.markStageSkippedForConditional("clangDebugTidyAllIncludingTUs")
               }
             }
           }, clangDebugDisablePrecompileHeaders: {
@@ -289,11 +292,8 @@ try {
             stage("clang-relwithdebinfo:thread-sanitizer") {
               if (env.BRANCH_NAME == 'master' || full_ci) {
                 sh "cd clang-relwithdebinfo-thread-sanitizer && ninja hyriseTest hyriseSystemTest hyriseBenchmarkTPCH hyriseBenchmarkTPCC hyriseBenchmarkTPCDS -j \$(( \$(nproc) / 10))"
-                sh "TSAN_OPTIONS=\"history_size=7 suppressions=resources/.tsan-ignore.txt\" ./clang-relwithdebinfo-thread-sanitizer/hyriseTest clang-relwithdebinfo-thread-sanitizer ${exclude_stddev_tests}"
-                // We exclude tests matching NodeQueueSchedulerSemaphoreIncrements* as those tests were stuck with TSAN.
-                // We have seen runtimes of over 20h. The (much larger) tests running in Release mode did not show any
-                // issues when run for several days. We thus consider it a TSAN issue.
-                sh "TSAN_OPTIONS=\"history_size=7 suppressions=resources/.tsan-ignore.txt\" ./clang-relwithdebinfo-thread-sanitizer/hyriseSystemTest --gtest_filter=-${tests_excluded_in_sanitizer_builds}:StressTest.NodeQueueSchedulerSemaphoreIncrements*:StressTest.NodeQueueSchedulerStressTest clang-relwithdebinfo-thread-sanitizer"
+                sh "TSAN_OPTIONS=\"history_size=7 suppressions=resources/.tsan-ignore.txt\" ./clang-relwithdebinfo-thread-sanitizer/hyriseTest clang-relwithdebinfo-thread-sanitizer"
+                sh "TSAN_OPTIONS=\"history_size=7 suppressions=resources/.tsan-ignore.txt\" ./clang-relwithdebinfo-thread-sanitizer/hyriseSystemTest --gtest_filter=-${tests_excluded_in_sanitizer_builds} clang-relwithdebinfo-thread-sanitizer"
                 sh "TSAN_OPTIONS=\"history_size=7 suppressions=resources/.tsan-ignore.txt\" ./clang-relwithdebinfo-thread-sanitizer/hyriseBenchmarkTPCH -s .01 -r 100 --scheduler --clients 10 --cores \$(( \$(nproc) / 10))"
                 sh "TSAN_OPTIONS=\"history_size=7 suppressions=resources/.tsan-ignore.txt\" ./clang-relwithdebinfo-thread-sanitizer/hyriseBenchmarkTPCC -s 1 --time 120 --scheduler --clients 10 --cores \$(( \$(nproc) / 10))"
                 sh "TSAN_OPTIONS=\"history_size=7 suppressions=resources/.tsan-ignore.txt\" ./clang-relwithdebinfo-thread-sanitizer/hyriseBenchmarkTPCDS -s 1 -r 5 --scheduler --clients 5 --cores \$(( \$(nproc) / 10))"
@@ -324,13 +324,17 @@ try {
                 Utils.markStageSkippedForConditional("clangDebugCoverage")
               }
             }
-          // }, bolt: {
-          //   stage('bolt') {
-          //     sh "mkdir cmake-build-bolt"
-          //     sh "cd cmake-build-bolt && cmake ${release} ${clang} ${unity} ${ninja} .."
-          //     sh "cd cmake-build-bolt && python3 ../scripts/build_pgo_bolt.py -n \$(( \$(nproc) / 5)) --ci"
-          //     sh "cd cmake-build-bolt && ./hyriseTest ${exclude_stddev_tests}"
-          //   }
+          }, bolt: {
+            stage('bolt') {
+              if (env.BRANCH_NAME == 'master' || full_ci) {
+                sh "mkdir cmake-build-bolt"
+                sh "cd cmake-build-bolt && cmake ${release} ${clang} ${unity} ${ninja} .."
+                sh "cd cmake-build-bolt && python3 ../scripts/build_pgo_bolt.py -n \$(( \$(nproc) / 5)) --ci"
+                sh "cd cmake-build-bolt && ./hyriseTest"
+              } else {
+                Utils.markStageSkippedForConditional("bolt")
+              }
+            }
           }
 
           parallel memcheckReleaseTest: {
@@ -344,7 +348,9 @@ try {
                 // --fair-sched=yes "improves overall responsiveness if you are running an interactive multithreaded
                 // program" and "produces better reproducibility of thread scheduling for different executions of a
                 // multithreaded application" (i.e., there are no runs that are randomly faster or slower).
-                sh "valgrind --tool=memcheck --error-exitcode=1 --gen-suppressions=all --num-callers=25 --fair-sched=yes --suppressions=resources/.valgrind-ignore.txt ./clang-release/hyriseTest clang-release-memcheck-test --gtest_filter=-NUMAMemoryResourceTest.BasicAllocate:SQLiteTestRunner*:*StandardDeviationSample*:SchedulerTest.CheckScheduledTasksAreGrouped"
+                // We exclude SchedulerTest.CheckScheduledTasksAreGrouped as it often ran for more than 40 min with
+                // Valgrind. We have not seen any issues with it when running for days in non-Valgrind runs.
+                sh "valgrind --tool=memcheck --error-exitcode=1 --gen-suppressions=all --num-callers=25 --fair-sched=yes --suppressions=resources/.valgrind-ignore.txt ./clang-release/hyriseTest clang-release-memcheck-test --gtest_filter=-NUMAMemoryResourceTest.BasicAllocate:SQLiteTestRunner*:SchedulerTest.CheckScheduledTasksAreGrouped"
                 sh "valgrind --tool=memcheck --error-exitcode=1 --gen-suppressions=all --num-callers=25 --fair-sched=yes --suppressions=resources/.valgrind-ignore.txt ./clang-release/hyriseBenchmarkTPCH -s .01 -r 1 --scheduler --cores 4 --data_preparation_cores 4"
                 sh "valgrind --tool=memcheck --error-exitcode=1 --gen-suppressions=all --num-callers=25 --fair-sched=yes --suppressions=resources/.valgrind-ignore.txt ./clang-release/hyriseBenchmarkTPCDS -s 1 -r 1 --scheduler --cores 4 --data_preparation_cores 4"
                 sh "valgrind --tool=memcheck --error-exitcode=1 --gen-suppressions=all --num-callers=25 --fair-sched=yes --suppressions=resources/.valgrind-ignore.txt ./clang-release/hyriseBenchmarkTPCC -s 1 --scheduler --cores 4 --data_preparation_cores 4"

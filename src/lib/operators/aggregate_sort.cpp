@@ -136,7 +136,7 @@ void AggregateSort::_aggregate_values(const std::set<RowID>& group_boundaries, c
              chunk_id++) {
           count += sorted_table->get_chunk(chunk_id)->size();
         }
-        count += group_boundary.chunk_offset + 1;
+        count += group_boundary.chunk_offset;
         value_count_with_null = count;
       }
       _set_and_write_aggregate_value<AggregateType, aggregate_function>(
@@ -744,7 +744,7 @@ std::shared_ptr<AbstractOperator> AggregateSort::_on_deep_copy(
   return std::make_shared<AggregateSort>(copied_left_input, _aggregates, _groupby_column_ids);
 }
 
-void AggregateSort::_on_set_parameters(const std::unordered_map<ParameterID, AllTypeVariant>& parameters) {}
+void AggregateSort::_on_set_parameters(const std::unordered_map<ParameterID, AllTypeVariant>& /*parameters*/) {}
 
 void AggregateSort::_on_cleanup() {}
 
