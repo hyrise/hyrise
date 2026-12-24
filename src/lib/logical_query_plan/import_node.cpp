@@ -51,13 +51,14 @@ size_t ImportNode::_on_shallow_hash() const {
 }
 
 std::shared_ptr<AbstractLQPNode> ImportNode::_on_shallow_copy(LQPNodeMapping& /*node_mapping*/) const {
-  return ImportNode::make(table_name, file_name, file_type, target_encoding);
+  return ImportNode::make(table_name, file_name, file_type, target_encoding, csv_parse_config);
 }
 
 bool ImportNode::_on_shallow_equals(const AbstractLQPNode& rhs, const LQPNodeMapping& /*node_mapping*/) const {
   const auto& import_node = static_cast<const ImportNode&>(rhs);
   return table_name == import_node.table_name && file_name == import_node.file_name &&
-         file_type == import_node.file_type && target_encoding == import_node.target_encoding;
+         file_type == import_node.file_type && target_encoding == import_node.target_encoding &&
+         csv_parse_config == import_node.csv_parse_config;
 }
 
 }  // namespace hyrise

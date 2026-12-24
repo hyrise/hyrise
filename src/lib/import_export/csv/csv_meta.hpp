@@ -24,6 +24,8 @@ struct ColumnMeta {
 enum class NullHandling : uint8_t { RejectNullStrings, NullStringAsNull, NullStringAsValue };
 
 struct CsvParseConfig {
+  bool operator==(const CsvParseConfig&) const = default;
+
   char delimiter = '\n';
   char separator = ',';
   char quote = '"';
@@ -39,6 +41,7 @@ struct CsvParseConfig {
   bool rfc_mode = true;
 
   std::string null_string = "null";
+  bool empty_field_as_null = true;
 };
 
 /*
@@ -77,6 +80,5 @@ void to_json(nlohmann::json& json, const CsvMeta& meta);
  */
 bool operator==(const ColumnMeta& left, const ColumnMeta& right);
 bool operator==(const CsvMeta& left, const CsvMeta& right);
-bool operator==(const CsvParseConfig& left, const CsvParseConfig& right);
 
 }  // namespace hyrise

@@ -23,8 +23,9 @@ void CsvWriter::write(const Table& table, const std::string& filename, const Csv
   _generate_content_file(table, filename, config);
 }
 
-void CsvWriter::_generate_meta_info_file(const Table& table, const std::string& filename) {
-  CsvMeta meta{};
+void CsvWriter::_generate_meta_info_file(const Table& table, const std::string& filename, const CsvParseConfig& config) {
+  auto meta = CsvMeta{};
+  meta.config = config;
 
   // Column Types
   const auto column_count = table.column_count();
@@ -95,6 +96,9 @@ void CsvWriter::_generate_content_file(const Table& table, const std::string& fi
 
 void CsvWriter::_write(const AllTypeVariant& value, std::ofstream& ofstream, const CsvParseConfig& config) {
   if (variant_is_null(value)) {
+    if (config.null_handling == NullHandling::NullStringAsNull && !config.empty_field_as_null) {
+      ofstream << config.null_string;
+    }
     return;
   }
 

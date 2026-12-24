@@ -116,6 +116,11 @@ std::shared_ptr<const Table> Insert::_on_execute(std::shared_ptr<TransactionCont
            "Cannot handle inserts into column of different type.");
   }
 
+  if (left_input_table()->row_count() == 0) {
+    // Early out for empty tables.
+    return nullptr;
+  }
+
   /**
    * 1. Allocate the required rows in the target Table, without actually copying data to them.  Do so while locking the
    *    table to prevent multiple threads modifying the table's size simultaneously. Since allocation is expected to be
@@ -124,9 +129,7 @@ std::shared_ptr<const Table> Insert::_on_execute(std::shared_ptr<TransactionCont
    */
   {
     const auto append_lock = _target_table->acquire_append_mutex();
-
     auto remaining_rows = left_input_table()->row_count();
-    Assert(remaining_rows > 0, "Insert operator should only be called if there are rows to insert.");
 
     if (_target_table->chunk_count() == 0) {
       _target_table->append_mutable_chunk();

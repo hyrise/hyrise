@@ -321,11 +321,17 @@ std::optional<CsvParseConfig> process_sql_csv_options(hsql::CsvOptions* csv_opti
   if (csv_options->quote) {
     AssertInput(strnlen(csv_options->quote, 2) == 1, "CSV quote should be exactly one character.");
     csv_parse_config.quote = csv_options->quote[0];
+
+    // As we currently lack the SQL option of setting ESCAPE for imports, we use the same escape character as the quote
+    // character (same as what Postgres does).
+    csv_parse_config.escape = csv_parse_config.quote;
   }
   if (csv_options->null) {
     csv_parse_config.null_string = std::string(csv_options->null);
     csv_parse_config.null_handling = NullHandling::NullStringAsNull;
+    csv_parse_config.empty_field_as_null = false;
   }
+
   return csv_parse_config;
 }
 

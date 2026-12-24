@@ -14,7 +14,7 @@ namespace {
 
 using namespace hyrise;
 
-void assign_if_exists(char& value, const nlohmann::json& json_object, const std::string& key) {
+void assign_if_exists(const char& value, const nlohmann::json& json_object, const std::string& key) {
   if (json_object.contains(key)) {
     auto character = std::string{json_object.at(key)};
     Assert(character.size() == 1, "CSV meta file config: Character specifications can only be a single character.");
@@ -22,9 +22,10 @@ void assign_if_exists(char& value, const nlohmann::json& json_object, const std:
   }
 }
 
-void assign_if_exists(bool& value, const nlohmann::json& json_object, const std::string& key) {
+template <typename T>
+void assign_if_exists(const T& value, const nlohmann::json& json_object, const std::string& key) {
   if (json_object.contains(key)) {
-    value = json_object.at(key);
+    value = json_object.at(key).get<T>();
   }
 }
 
@@ -82,10 +83,9 @@ void from_json(const nlohmann::json& json, CsvMeta& meta) {
     assign_if_exists(config.delimiter_escape, config_json, "delimiter_escape");
     assign_if_exists(config.reject_quoted_nonstrings, config_json, "reject_quoted_nonstrings");
     assign_if_exists(config.rfc_mode, config_json, "rfc_mode");
-
-    if (config_json.find("null_handling") != config_json.end()) {
-      config.null_handling = config_json["null_handling"].get<NullHandling>();
-    }
+    assign_if_exists(config.empty_field_as_null, config_json, "empty_field_as_null");
+    assign_if_exists(config.null_handling, config_json, "null_handling");
+    assign_if_exists(config.null_string, config_json, "null_string");
   }
 
   if (json.find("columns") != json.end()) {
@@ -110,7 +110,9 @@ void to_json(nlohmann::json& json, const CsvMeta& meta) {
                                {"delimiter_escape", std::string(1, meta.config.delimiter_escape)},
                                {"reject_quoted_nonstrings", meta.config.reject_quoted_nonstrings},
                                {"null_handling", meta.config.null_handling},
-                               {"rfc_mode", meta.config.rfc_mode}};
+                               {"rfc_mode", meta.config.rfc_mode},
+                               {"null_string", meta.config.null_string},
+                               {"empty_field_as_null", meta.config.empty_field_as_null}};
 
   auto columns = nlohmann::json::parse("[]");
   for (const auto& column_meta : meta.columns) {
@@ -127,13 +129,6 @@ bool operator==(const ColumnMeta& left, const ColumnMeta& right) {
 
 bool operator==(const CsvMeta& left, const CsvMeta& right) {
   return std::tie(left.config, left.columns) == std::tie(right.config, right.columns);
-}
-
-bool operator==(const CsvParseConfig& left, const CsvParseConfig& right) {
-  return std::tie(left.delimiter, left.separator, left.quote, left.escape, left.delimiter_escape,
-                  left.reject_quoted_nonstrings, left.null_handling, left.rfc_mode) ==
-         std::tie(right.delimiter, right.separator, right.quote, right.escape, right.delimiter_escape,
-                  right.reject_quoted_nonstrings, right.null_handling, right.rfc_mode);
 }
 
 }  // namespace hyrise

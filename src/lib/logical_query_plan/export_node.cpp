@@ -40,12 +40,12 @@ size_t ExportNode::_on_shallow_hash() const {
 }
 
 std::shared_ptr<AbstractLQPNode> ExportNode::_on_shallow_copy(LQPNodeMapping& /*node_mapping*/) const {
-  return ExportNode::make(file_name, file_type);
+  return ExportNode::make(file_name, file_type, csv_parse_config);
 }
 
 bool ExportNode::_on_shallow_equals(const AbstractLQPNode& rhs, const LQPNodeMapping& /*node_mapping*/) const {
   const auto& export_node = static_cast<const ExportNode&>(rhs);
-  return file_name == export_node.file_name && file_type == export_node.file_type;
+  return file_name == export_node.file_name && file_type == export_node.file_type && csv_parse_config == export_node.csv_parse_config;
 }
 
 }  // namespace hyrise
