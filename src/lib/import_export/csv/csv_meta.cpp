@@ -75,7 +75,7 @@ void from_json(const nlohmann::json& json, CsvMeta& meta) {
   auto config = CsvParseConfig{};
   if (json.find("config") != json.end()) {
     Assert(json.at("config").is_object(), "CSV meta file,\"Config\" field has to be a json object.");
-    nlohmann::json config_json = json.at("config");
+    const auto config_json = json.at("config");
     assign_if_exists(config.delimiter, config_json, "delimiter");
     assign_if_exists(config.separator, config_json, "separator");
     assign_if_exists(config.quote, config_json, "quote");

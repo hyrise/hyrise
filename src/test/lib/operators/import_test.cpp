@@ -202,7 +202,7 @@ TEST_F(OperatorsImportTest, DeepCopyWithCsvOptions) {
   importer->deep_copy()->execute();
 
   const auto expected = std::make_shared<Table>(target->column_definitions(), TableType::Data);
-  for (auto index = uint18_t{0}; index < 8; ++index) {
+  for (auto index = uint8_t{0}; index < 8; ++index) {
     expected->append({1, 2, 3});
   }
   EXPECT_TABLE_EQ_ORDERED(target, expected);
