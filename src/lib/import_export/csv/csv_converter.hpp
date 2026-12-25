@@ -68,7 +68,7 @@ class CsvConverter : public BaseCsvConverter {
       }
     }
 
-    if constexpr(std::is_same_v<T, pmr_string>) {
+    if constexpr (std::is_same_v<T, pmr_string>) {
       unescape(value, _config);
     } else {
       if (_config.reject_quoted_nonstrings) {

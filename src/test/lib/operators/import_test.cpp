@@ -12,6 +12,7 @@
 #include "all_type_variant.hpp"
 #include "base_test.hpp"
 #include "hyrise.hpp"
+#include "import_export/csv/csv_meta.hpp"
 #include "import_export/csv/csv_parser.hpp"
 #include "import_export/file_type.hpp"
 #include "operators/import.hpp"
@@ -191,13 +192,29 @@ TEST_P(OperatorsImportMultiFileTypeAndEncodingTest, HasCorrectMvccData) {
   EXPECT_EQ(table->get_chunk(ChunkID{0})->mvcc_data()->max_begin_cid.load(), CommitID{0});
 }
 
+TEST_F(OperatorsImportTest, DeepCopyWithCsvOptions) {
+  const auto target =
+      CsvParser::create_table_from_meta_file(reference_filepath + "csv/ints_semicolon_separator.csv.json");
+  Hyrise::get().storage_manager.add_table("target", target);
+  const auto importer =
+      std::make_shared<Import>(reference_filepath + "csv/ints_semicolon_delimiter.csv", "target", Chunk::DEFAULT_SIZE,
+                               FileType::Csv, std::nullopt, CsvParseConfig{.separator = ';'});
+  importer->deep_copy()->execute();
+
+  const auto expected = std::make_shared<Table>(target->column_definitions(), TableType::Data);
+  for (auto index = uint18_t{0}; index < 8; ++index) {
+    expected->append({1, 2, 3});
+  }
+  EXPECT_TABLE_EQ_ORDERED(target, expected);
+}
+
 TEST_F(OperatorsImportTest, FileDoesNotExist) {
   auto importer = std::make_shared<Import>("not_existing_file.tbl", "a");
-  EXPECT_THROW(importer->execute(), std::exception);
+  EXPECT_THROW(importer->execute(), std::logic_error);
 }
 
 TEST_F(OperatorsImportTest, UnknownFileExtension) {
-  EXPECT_THROW(std::make_shared<Import>("not_existing_file.mp3", "a"), std::exception);
+  EXPECT_THROW(std::make_shared<Import>("not_existing_file.mp3", "a"), std::logic_error);
 }
 
 TEST_F(OperatorsImportTest, RetrieveCsvMetaFromEmptyTable) {

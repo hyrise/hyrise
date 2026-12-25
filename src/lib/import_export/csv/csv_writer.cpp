@@ -23,7 +23,8 @@ void CsvWriter::write(const Table& table, const std::string& filename, const Csv
   _generate_content_file(table, filename, config);
 }
 
-void CsvWriter::_generate_meta_info_file(const Table& table, const std::string& filename, const CsvParseConfig& config) {
+void CsvWriter::_generate_meta_info_file(const Table& table, const std::string& filename,
+                                         const CsvParseConfig& config) {
   auto meta = CsvMeta{};
   meta.config = config;
 
