@@ -14,7 +14,7 @@ namespace {
 
 using namespace hyrise;
 
-void assign_if_exists(const char& value, const nlohmann::json& json_object, const std::string& key) {
+void assign_if_exists(char& value, const nlohmann::json& json_object, const std::string& key) {
   if (json_object.contains(key)) {
     auto character = std::string{json_object.at(key)};
     Assert(character.size() == 1, "CSV meta file config: Character specifications can only be a single character.");
@@ -23,7 +23,7 @@ void assign_if_exists(const char& value, const nlohmann::json& json_object, cons
 }
 
 template <typename T>
-void assign_if_exists(const T& value, const nlohmann::json& json_object, const std::string& key) {
+void assign_if_exists(T& value, const nlohmann::json& json_object, const std::string& key) {
   if (json_object.contains(key)) {
     value = json_object.at(key).get<T>();
   }

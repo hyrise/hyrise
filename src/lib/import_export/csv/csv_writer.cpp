@@ -19,7 +19,7 @@
 namespace hyrise {
 
 void CsvWriter::write(const Table& table, const std::string& filename, const CsvParseConfig& config) {
-  _generate_meta_info_file(table, filename + CsvMeta::META_FILE_EXTENSION);
+  _generate_meta_info_file(table, filename + CsvMeta::META_FILE_EXTENSION, config);
   _generate_content_file(table, filename, config);
 }
 
