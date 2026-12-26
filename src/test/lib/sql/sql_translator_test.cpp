@@ -3278,6 +3278,16 @@ TEST_F(SQLTranslatorTest, CopyStatementImport) {
     EXPECT_LQP_EQ(actual_lqp, expected_lqp);
   }
   {
+    const auto [actual_lqp, translation_info] = sql_to_lqp_helper("COPY a_table FROM 'a_file.tbl' WITH (FORMAT CSV, QUOTE '`');");
+    const auto import_node = std::dynamic_pointer_cast<const ImportNode>(actual_lqp);
+    ASSERT_TRUE(import_node);
+    ASSERT_TRUE(import_node->csv_parse_config);
+    // When changing the quote character, we also change the escape character (similar to Postgres). We currently lack
+    // the capability to set the escape character in the COPY FROM command.
+    EXPECT_EQ(import_node->csv_parse_config->quote, '`');
+    EXPECT_EQ(import_node->csv_parse_config->escape, '`');
+  }
+  {
     const auto [actual_lqp, translation_info] =
         sql_to_lqp_helper("COPY a_table FROM 'a_file.tbl' WITH (FORMAT BINARY);");
     const auto expected_lqp = ImportNode::make("a_table", "a_file.tbl", FileType::Binary, std::nullopt);

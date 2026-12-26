@@ -42,25 +42,25 @@ TEST_F(CsvOptionsTest, ParseDelimiter) {
 }
 
 TEST_F(CsvOptionsTest, ParseQuote) {
-  const auto columns =
-      std::vector{ColumnMeta{.name = "Int", .type = "int"}, ColumnMeta{.name = "String", .type = "string"}};
-  const auto csv_meta = CsvMeta{.config = CsvParseConfig{.quote = '"'}, .columns = columns};
-  const auto expected_table = CsvParser::parse("resources/test_data/csv/int_string2.csv", csv_meta);
-
-  auto table_column_definitions = TableColumnDefinitions(columns.size());
-  std::ranges::transform(columns, table_column_definitions.begin(), [&](const auto& column) {
-    return TableColumnDefinition(column.name, data_type_to_string.right.at(column.type), column.nullable);
-  });
-  Hyrise::get().storage_manager.add_table(
-      "quote_table", std::make_shared<Table>(table_column_definitions, TableType::Data, std::nullopt, UseMvcc::Yes));
+  const auto columns = TableColumnDefinitions{{"Int", DataType::Int, false}, {"String", DataType::String, false}};
+  const auto target = std::make_shared<Table>(columns, TableType::Data, Chunk::DEFAULT_SIZE, UseMvcc::Yes);
+  Hyrise::get().storage_manager.add_table("quote_table", target);
 
   const auto sql_statement =
       std::string{"COPY quote_table FROM 'resources/test_data/csv/int_string_quoted.csv' WITH (FORMAT CSV, QUOTE '`')"};
   const auto [status, tables] = SQLPipelineBuilder(sql_statement).create_pipeline().get_result_tables();
+  ASSERT_EQ(status, SQLPipelineStatus::Success);
 
-  EXPECT_EQ(status, SQLPipelineStatus::Success);
-  EXPECT_TABLE_EQ(Hyrise::get().storage_manager.get_table("quote_table"), expected_table, OrderSensitivity::Yes,
-                  TypeCmpMode::Strict, FloatComparisonMode::AbsoluteDifference);
+  const auto expected = std::make_shared<Table>(columns, TableType::Data);
+  expected->append({123,   "A"});
+  expected->append({1234,  "B"});
+  expected->append({12345, "C"});
+
+  // Backticks both delimit fields and escape. Double quotes remain in strings.
+  expected->append({123456,   "He said \"Alex invented it!\""});
+  expected->append({1234567,  "a`b"});
+  expected->append({12345678, "a,b"});
+  EXPECT_TABLE_EQ_ORDERED(target, expected);
 }
 
 TEST_F(CsvOptionsTest, ParseNull) {
