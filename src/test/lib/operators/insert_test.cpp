@@ -55,18 +55,18 @@ TEST_F(OperatorsInsertTest, SelfInsert) {
   context->commit();
 
   // Check that row has been inserted.
-  EXPECT_EQ(table->row_count(), 6u);
-  EXPECT_EQ(table->get_chunk(ChunkID{0})->size(), 3u);
-  EXPECT_EQ(table->get_chunk(ChunkID{1})->size(), 3u);
+  EXPECT_EQ(table->row_count(), 6);
+  EXPECT_EQ(table->get_chunk(ChunkID{0})->size(), 3);
+  EXPECT_EQ(table->get_chunk(ChunkID{1})->size(), 3);
   EXPECT_EQ((*table->get_chunk(ChunkID{0})->get_segment(ColumnID{1}))[ChunkOffset{0}], AllTypeVariant(12345));
   EXPECT_EQ((*table->get_chunk(ChunkID{0})->get_segment(ColumnID{0}))[ChunkOffset{0}], AllTypeVariant(458.7f));
   EXPECT_EQ((*table->get_chunk(ChunkID{1})->get_segment(ColumnID{1}))[ChunkOffset{0}], AllTypeVariant(12345));
   EXPECT_EQ((*table->get_chunk(ChunkID{1})->get_segment(ColumnID{0}))[ChunkOffset{0}], AllTypeVariant(458.7f));
 
-  EXPECT_EQ(table->get_chunk(ChunkID{0})->get_segment(ColumnID{0})->size(), 3u);
-  EXPECT_EQ(table->get_chunk(ChunkID{0})->get_segment(ColumnID{1})->size(), 3u);
-  EXPECT_EQ(table->get_chunk(ChunkID{1})->get_segment(ColumnID{0})->size(), 3u);
-  EXPECT_EQ(table->get_chunk(ChunkID{1})->get_segment(ColumnID{1})->size(), 3u);
+  EXPECT_EQ(table->get_chunk(ChunkID{0})->get_segment(ColumnID{0})->size(), 3);
+  EXPECT_EQ(table->get_chunk(ChunkID{0})->get_segment(ColumnID{1})->size(), 3);
+  EXPECT_EQ(table->get_chunk(ChunkID{1})->get_segment(ColumnID{0})->size(), 3);
+  EXPECT_EQ(table->get_chunk(ChunkID{1})->get_segment(ColumnID{1})->size(), 3);
 }
 
 TEST_F(OperatorsInsertTest, InsertRespectChunkSize) {
@@ -228,8 +228,8 @@ TEST_F(OperatorsInsertTest, InsertStringNullValue) {
   insert->execute();
   context->commit();
 
-  EXPECT_EQ(table->chunk_count(), 2u);
-  EXPECT_EQ(table->row_count(), 8u);
+  EXPECT_EQ(table->chunk_count(), 2);
+  EXPECT_EQ(table->row_count(), 8);
 
   auto null_val = (*(table->get_chunk(ChunkID{1})->get_segment(ColumnID{0})))[ChunkOffset{2}];
   EXPECT_TRUE(variant_is_null(null_val));
@@ -254,8 +254,8 @@ TEST_F(OperatorsInsertTest, InsertIntFloatNullValues) {
   insert->execute();
   context->commit();
 
-  EXPECT_EQ(table->chunk_count(), 4u);
-  EXPECT_EQ(table->row_count(), 8u);
+  EXPECT_EQ(table->chunk_count(), 4);
+  EXPECT_EQ(table->row_count(), 8);
 
   auto null_val_int = (*(table->get_chunk(ChunkID{2})->get_segment(ColumnID{0})))[ChunkOffset{2}];
   EXPECT_TRUE(variant_is_null(null_val_int));
@@ -303,8 +303,8 @@ TEST_F(OperatorsInsertTest, InsertSingleNullFromDummyProjection) {
   insert->execute();
   context->commit();
 
-  EXPECT_EQ(table->chunk_count(), 2u);
-  EXPECT_EQ(table->row_count(), 5u);
+  EXPECT_EQ(table->chunk_count(), 2);
+  EXPECT_EQ(table->row_count(), 5);
 
   auto null_val = (*(table->get_chunk(ChunkID{1})->get_segment(ColumnID{0})))[ChunkOffset{0}];
   EXPECT_TRUE(variant_is_null(null_val));
@@ -331,6 +331,27 @@ TEST_F(OperatorsInsertTest, InsertIntoEmptyTable) {
   context->commit();
 
   EXPECT_TABLE_EQ_ORDERED(target_table, table_int_float);
+}
+
+// Test inserting an empty table (might happen with queries like `INSERT INTO target_table SELECT a FROM source_table
+// WHERE 1 = 0`).
+TEST_F(OperatorsInsertTest, InsertEmptyTable) {
+  const auto columns = TableColumnDefinitions{TableColumnDefinition("a", DataType::Int, false)};
+  const auto target = std::make_shared<Table>(columns, TableType::Data, Chunk::DEFAULT_SIZE, UseMvcc::Yes);
+  Hyrise::get().storage_manager.add_table("target_table", target);
+  ASSERT_EQ(target->chunk_count(), 0);
+
+  const auto input = std::make_shared<TableWrapper>(Table::create_dummy_table(columns));
+  input->execute();
+
+  const auto insert = std::make_shared<Insert>("target_table", input);
+  const auto context = Hyrise::get().transaction_manager.new_transaction_context(AutoCommit::No);
+  insert->set_transaction_context(context);
+  insert->execute();
+  context->commit();
+
+  EXPECT_EQ(target->row_count(), 0);
+  EXPECT_EQ(target->chunk_count(), 0);
 }
 
 TEST_F(OperatorsInsertTest, SetMaxBeginCID) {
@@ -519,9 +540,20 @@ TEST_F(OperatorsInsertTest, MarkMultipleChunksImmutable) {
   }
 }
 
+TEST_F(OperatorsInsertTest, QueryTableWithoutChunks) {
+  const auto table =
+      Table::create_dummy_table(TableColumnDefinitions{TableColumnDefinition("column", DataType::Int, false)});
+  Hyrise::get().storage_manager.add_table("empty_table", table);
+
+  const auto [status, tables] = SQLPipelineBuilder{"SELECT * FROM empty_table"}.create_pipeline().get_result_tables();
+  EXPECT_EQ(status, SQLPipelineStatus::Success);
+  ASSERT_EQ(tables.size(), 1);
+  EXPECT_TRUE(tables[0]->empty());
+}
+
 TEST_F(OperatorsInsertTest, InsertNullFromEncodedSegment) {
-  auto target_table_name = "target_table";
-  auto source_table_name = "source_table";
+  const auto target_table_name = std::string{"target_table"};
+  const auto source_table_name = std::string{"source_table"};
 
   // Create target table with a nullable column.
   auto column_definitions = TableColumnDefinitions{};

@@ -13,6 +13,7 @@
 #include "all_type_variant.hpp"
 #include "base_test.hpp"
 #include "hyrise.hpp"
+#include "import_export/csv/csv_meta.hpp"
 #include "import_export/csv/csv_parser.hpp"
 #include "import_export/file_type.hpp"
 #include "operators/import.hpp"
@@ -193,13 +194,29 @@ TEST_P(OperatorsImportMultiFileTypeAndEncodingTest, HasCorrectMvccData) {
   EXPECT_EQ(table->get_chunk(ChunkID{0})->mvcc_data()->max_begin_cid.load(), CommitID{0});
 }
 
+TEST_F(OperatorsImportTest, DeepCopyWithCsvOptions) {
+  const auto target =
+      CsvParser::create_table_from_meta_file(reference_filepath + "csv/ints_semicolon_separator.csv.json");
+  Hyrise::get().storage_manager.add_table("target", target);
+  const auto importer =
+      std::make_shared<Import>(reference_filepath + "csv/ints_semicolon_delimiter.csv", "target", Chunk::DEFAULT_SIZE,
+                               FileType::Csv, std::nullopt, CsvParseConfig{.separator = ';'});
+  importer->deep_copy()->execute();
+
+  const auto expected = std::make_shared<Table>(target->column_definitions(), TableType::Data);
+  for (auto index = uint8_t{0}; index < 8; ++index) {
+    expected->append({1, 2, 3});
+  }
+  EXPECT_TABLE_EQ_ORDERED(target, expected);
+}
+
 TEST_F(OperatorsImportTest, FileDoesNotExist) {
   auto importer = std::make_shared<Import>("not_existing_file.tbl", "a");
-  EXPECT_THROW(importer->execute(), std::exception);
+  EXPECT_THROW(importer->execute(), std::logic_error);
 }
 
 TEST_F(OperatorsImportTest, UnknownFileExtension) {
-  EXPECT_THROW(std::make_shared<Import>("not_existing_file.mp3", "a"), std::exception);
+  EXPECT_THROW(std::make_shared<Import>("not_existing_file.mp3", "a"), std::logic_error);
 }
 
 TEST_F(OperatorsImportTest, RetrieveCsvMetaFromEmptyTable) {
@@ -216,8 +233,8 @@ TEST_F(OperatorsImportTest, RetrieveCsvMetaFromEmptyTable) {
 
 TEST_F(OperatorsImportTest, AppendToExistingTable) {
   auto existing_table = load_table("resources/test_data/tbl/float.tbl");
-
   Hyrise::get().storage_manager.add_table("a", existing_table);
+  const auto initial_row_count = existing_table->row_count();
 
   auto expected_table = load_table("resources/test_data/tbl/float.tbl");
   Assert(expected_table->chunk_count() == 1, "Testing code was only written to support single chunk tables");
@@ -227,7 +244,23 @@ TEST_F(OperatorsImportTest, AppendToExistingTable) {
   auto importer = std::make_shared<Import>("resources/test_data/csv/float.csv", "a");
   importer->execute();
 
-  EXPECT_TABLE_EQ_ORDERED(Hyrise::get().storage_manager.get_table("a"), expected_table);
+  EXPECT_EQ(Hyrise::get().storage_manager.get_table("a"), existing_table);
+  EXPECT_TABLE_EQ_ORDERED(existing_table, expected_table);
+
+  // New chunk(s) should also have pruning statistics.
+  const auto chunk_count = existing_table->chunk_count();
+  EXPECT_EQ(chunk_count, ChunkID{2});
+  for (auto chunk_id = ChunkID{0}; chunk_id < chunk_count; ++chunk_id) {
+    const auto chunk = existing_table->get_chunk(chunk_id);
+    ASSERT_TRUE(chunk);
+    EXPECT_FALSE(chunk->is_mutable());
+    EXPECT_TRUE(chunk->pruning_statistics());
+  }
+
+  // Table statistics should be updated, e.g., with the new row count (`2 * initial_row_count`).
+  const auto table_statistics = existing_table->table_statistics();
+  ASSERT_TRUE(table_statistics);
+  EXPECT_FLOAT_EQ(table_statistics->row_count, static_cast<Cardinality>(2 * initial_row_count));
 }
 
 TEST_F(OperatorsImportTest, ChunkSize) {

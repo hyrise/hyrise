@@ -18,13 +18,15 @@
 
 namespace hyrise {
 
-void CsvWriter::write(const Table& table, const std::string& filename, const ParseConfig& config) {
-  _generate_meta_info_file(table, filename + CsvMeta::META_FILE_EXTENSION);
+void CsvWriter::write(const Table& table, const std::string& filename, const CsvParseConfig& config) {
+  _generate_meta_info_file(table, filename + CsvMeta::META_FILE_EXTENSION, config);
   _generate_content_file(table, filename, config);
 }
 
-void CsvWriter::_generate_meta_info_file(const Table& table, const std::string& filename) {
-  CsvMeta meta{};
+void CsvWriter::_generate_meta_info_file(const Table& table, const std::string& filename,
+                                         const CsvParseConfig& config) {
+  auto meta = CsvMeta{};
+  meta.config = config;
 
   // Column Types
   const auto column_count = table.column_count();
@@ -42,7 +44,7 @@ void CsvWriter::_generate_meta_info_file(const Table& table, const std::string& 
   meta_file_stream << std::setw(4) << meta_json << "\n";
 }
 
-void CsvWriter::_generate_content_file(const Table& table, const std::string& filename, const ParseConfig& config) {
+void CsvWriter::_generate_content_file(const Table& table, const std::string& filename, const CsvParseConfig& config) {
   /**
    * A naively exported csv file is a materialized file in row format.
    * This offers some advantages, but also disadvantages.
@@ -93,8 +95,11 @@ void CsvWriter::_generate_content_file(const Table& table, const std::string& fi
   ofstream.close();
 }
 
-void CsvWriter::_write(const AllTypeVariant& value, std::ofstream& ofstream, const ParseConfig& config) {
+void CsvWriter::_write(const AllTypeVariant& value, std::ofstream& ofstream, const CsvParseConfig& config) {
   if (variant_is_null(value)) {
+    if (config.null_handling == NullHandling::NullStringAsNull && !config.empty_field_as_null) {
+      ofstream << config.null_string;
+    }
     return;
   }
 
@@ -106,7 +111,7 @@ void CsvWriter::_write(const AllTypeVariant& value, std::ofstream& ofstream, con
   ofstream << value;
 }
 
-void CsvWriter::_write_string_value(const pmr_string& value, std::ofstream& ofstream, const ParseConfig& config) {
+void CsvWriter::_write_string_value(const pmr_string& value, std::ofstream& ofstream, const CsvParseConfig& config) {
   /**
    * We put the quotechars around any string value by default
    * as this is the only time when a comma (,) might be inside a value.
@@ -124,7 +129,7 @@ void CsvWriter::_write_string_value(const pmr_string& value, std::ofstream& ofst
 /*
  * Escapes each quote character with an escape symbol.
  */
-pmr_string CsvWriter::_escape(const pmr_string& string, const ParseConfig& config) {
+pmr_string CsvWriter::_escape(const pmr_string& string, const CsvParseConfig& config) {
   auto result = pmr_string{string};
   auto next_pos = size_t{0};
   while (std::string::npos != (next_pos = result.find(config.quote, next_pos))) {

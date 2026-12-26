@@ -23,7 +23,9 @@ struct ColumnMeta {
 // NullStringAsNull:  An unquoted null string (case-insensitive) is parsed as a null value.
 enum class NullHandling : uint8_t { RejectNullStrings, NullStringAsNull, NullStringAsValue };
 
-struct ParseConfig {
+struct CsvParseConfig {
+  bool operator==(const CsvParseConfig&) const = default;
+
   char delimiter = '\n';
   char separator = ',';
   char quote = '"';
@@ -38,7 +40,8 @@ struct ParseConfig {
   // Indicator whether the Csv follows RFC 4180. (see https://tools.ietf.org/html/rfc4180)
   bool rfc_mode = true;
 
-  static constexpr const char* NULL_STRING = "null";
+  std::string null_string = "null";
+  bool empty_field_as_null = true;
 };
 
 /*
@@ -48,7 +51,7 @@ struct ParseConfig {
  * columns       column meta information (name, type, nullable) for each column
  */
 struct CsvMeta {
-  ParseConfig config;
+  CsvParseConfig config;
   std::vector<ColumnMeta> columns;
 
   static constexpr const char* META_FILE_EXTENSION = ".json";
@@ -77,6 +80,5 @@ void to_json(nlohmann::json& json, const CsvMeta& meta);
  */
 bool operator==(const ColumnMeta& left, const ColumnMeta& right);
 bool operator==(const CsvMeta& left, const CsvMeta& right);
-bool operator==(const ParseConfig& left, const ParseConfig& right);
 
 }  // namespace hyrise
