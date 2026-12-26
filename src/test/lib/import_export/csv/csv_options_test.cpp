@@ -52,13 +52,13 @@ TEST_F(CsvOptionsTest, ParseQuote) {
   ASSERT_EQ(status, SQLPipelineStatus::Success);
 
   const auto expected = std::make_shared<Table>(columns, TableType::Data);
-  expected->append({123,   "A"});
-  expected->append({1234,  "B"});
+  expected->append({123, "A"});
+  expected->append({1234, "B"});
   expected->append({12345, "C"});
 
   // Backticks both delimit fields and escape. Double quotes remain in strings.
-  expected->append({123456,   "He said \"Alex invented it!\""});
-  expected->append({1234567,  "a`b"});
+  expected->append({123456, "He said \"Alex invented it!\""});
+  expected->append({1234567, "a`b"});
   expected->append({12345678, "a,b"});
   EXPECT_TABLE_EQ_ORDERED(target, expected);
 }
