@@ -7,6 +7,7 @@
 #include "import_export/csv/csv_parser.hpp"
 #include "sql/sql_pipeline_builder.hpp"
 #include "sql/sql_pipeline_statement.hpp"
+#include "storage/table.hpp"
 #include "storage/table_column_definition.hpp"
 #include "testing_assert.hpp"
 #include "types.hpp"
@@ -83,6 +84,38 @@ TEST_F(CsvOptionsTest, ParseNull) {
   EXPECT_EQ(status, SQLPipelineStatus::Success);
   EXPECT_TABLE_EQ(Hyrise::get().storage_manager.get_table("null_table"), expected_table, OrderSensitivity::Yes,
                   TypeCmpMode::Strict, FloatComparisonMode::AbsoluteDifference);
+}
+
+TEST_F(CsvOptionsTest, ParseNullMarkersInStringColumns) {
+  const auto check_null_marker = [](const std::string& marker, const AllTypeVariant& expected_unquoted_empty_word,
+                                    const AllTypeVariant& expected_empty_field) {
+    SCOPED_TRACE("NULL = '" + marker + "'");
+    const auto table_name = std::string{marker.empty() ? "empty_marker" : "custom_marker"};
+    const auto columns = TableColumnDefinitions{{"id", DataType::Int, false}, {"value", DataType::String, true}};
+    const auto target = std::make_shared<Table>(columns, TableType::Data, Chunk::DEFAULT_SIZE, UseMvcc::Yes);
+    Hyrise::get().storage_manager.add_table(table_name, target);
+
+    const auto sql =
+        std::format("COPY {} FROM 'resources/test_data/csv/int_string_null_markers.csv' WITH (FORMAT CSV, NULL '{}')",
+                    table_name, marker);
+    const auto [status, tables] = SQLPipelineBuilder(sql).create_pipeline().get_result_tables();
+    ASSERT_EQ(status, SQLPipelineStatus::Success);
+
+    const auto expected = std::make_shared<Table>(columns, TableType::Data);
+    expected->append({1, expected_unquoted_empty_word});  // EMPTY
+    expected->append({2, "EMPTY"});                       // "EMPTY"
+    expected->append({3, expected_empty_field});          //
+    expected->append({4, ""});                            // ""
+    expected->append({5, "empty"});                       // empty
+    expected->append({6, "null"});                        // null
+    EXPECT_TABLE_EQ_ORDERED(target, expected);
+  };
+
+  // With NULL 'EMPTY', only the unquoted word EMPTY becomes NULL. Both empty fields remain empty strings.
+  check_null_marker("EMPTY", NullValue{}, pmr_string{""});
+
+  // With NULL '', only the unquoted empty field becomes NULL. Quoted "" stays empty and EMPTY stays literal.
+  check_null_marker("", pmr_string{"EMPTY"}, NullValue{});
 }
 
 TEST_F(CsvOptionsTest, ParseTPCHLineItem) {
