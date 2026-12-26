@@ -49,14 +49,11 @@ std::shared_ptr<const Table> Update::_on_execute(std::shared_ptr<TransactionCont
     }
   }
 
-  // A table must not have an empty chunk, because the Import operator would crash when making the empty chunk
-  // immutable to append to the table. We, therefore, only create the Insert operator if there are rows in the input.
-  if (_right_input->get_output()->row_count() > 0) {
-    const auto insert = std::make_shared<Insert>(_table_to_update_name, _right_input);
-    insert->set_transaction_context(context);
-    insert->execute();
-    // Insert cannot fail in the MVCC sense, no check necessary.
-  }
+  // 2. Insert the new data.
+  const auto insert = std::make_shared<Insert>(_table_to_update_name, _right_input);
+  insert->set_transaction_context(context);
+  insert->execute();
+  // Insert cannot fail in the MVCC sense, no check necessary.
 
   return nullptr;
 }

@@ -85,13 +85,9 @@ std::shared_ptr<const Table> CreateTable::_on_execute(std::shared_ptr<Transactio
       table->add_soft_constraint(table_key_constraint);
     }
 
-    // A table must not have an empty chunk, because the Import operator would crash when making the empty chunk
-    // immutable to append to the table. We, therefore, only create the Insert operator if there are rows in the input.
-    if (_left_input->get_output()->row_count() > 0) {
-      const auto insert = std::make_shared<Insert>(table_name, _left_input);
-      insert->set_transaction_context(context);
-      insert->execute();
-    }
+    const auto insert = std::make_shared<Insert>(table_name, _left_input);
+    insert->set_transaction_context(context);
+    insert->execute();
   }
   return nullptr;
 }

@@ -21,6 +21,7 @@ struct ColumnMeta {
 //                    null value.
 // NullStringAsValue: An unquoted null string is parsed as a string - eg. "Null", case is not changed.
 // NullStringAsNull:  An unquoted null string (case-insensitive) is parsed as a null value.
+// The empty_field_as_null flag controls whether empty fields in nullable columns become NULL.
 enum class NullHandling : uint8_t { RejectNullStrings, NullStringAsNull, NullStringAsValue };
 
 struct CsvParseConfig {
