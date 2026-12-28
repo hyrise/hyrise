@@ -31,7 +31,7 @@ class RunMerger {
     });
 
     const auto output_size =
-        std::accumulate(sorted_runs.begin(), sorted_runs.end(), size_t{0}, [](auto acc, cosnt auto& run) {
+        std::accumulate(sorted_runs.begin(), sorted_runs.end(), size_t{0}, [](auto acc, const auto& run) {
           return acc + run.size();
         });
     auto merged_output = output_run(output_size);
