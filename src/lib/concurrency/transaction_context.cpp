@@ -196,7 +196,7 @@ bool TransactionContext::is_auto_commit() {
 }
 
 void TransactionContext::_wait_for_active_operators_to_finish() const {
-  std::unique_lock<std::mutex> lock(_active_operators_mutex);
+  auto lock = std::unique_lock<std::mutex>(_active_operators_mutex);
   if (_num_active_operators == 0) {
     return;
   }

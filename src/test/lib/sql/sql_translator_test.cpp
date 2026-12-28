@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "SQLParser.h"
+#include "SQLParserResult.h"
 
 #include "all_type_variant.hpp"
 #include "base_test.hpp"
@@ -1356,6 +1357,13 @@ TEST_F(SQLTranslatorTest, OrderByNullOrdering) {
       // clang-format on
       EXPECT_LQP_EQ(actual_lqp, expected_lqp);
     }
+  }
+
+  {
+    // (iii) As of now, Hyrise supports only NULLS FIRST. NULLS LAST should throw an InvalidInputException
+    EXPECT_THROW(sql_to_lqp_helper("SELECT * FROM int_float ORDER BY a NULLS LAST"), InvalidInputException);
+    EXPECT_THROW(sql_to_lqp_helper("SELECT * FROM int_float ORDER BY a ASC NULLS LAST"), InvalidInputException);
+    EXPECT_THROW(sql_to_lqp_helper("SELECT * FROM int_float ORDER BY a DESC NULLS LAST"), InvalidInputException);
   }
 }
 
@@ -3271,6 +3279,17 @@ TEST_F(SQLTranslatorTest, CopyStatementImport) {
   }
   {
     const auto [actual_lqp, translation_info] =
+        sql_to_lqp_helper("COPY a_table FROM 'a_file.tbl' WITH (FORMAT CSV, QUOTE '`');");
+    const auto import_node = std::dynamic_pointer_cast<const ImportNode>(actual_lqp);
+    ASSERT_TRUE(import_node);
+    ASSERT_TRUE(import_node->csv_parse_config);
+    // When changing the quote character, we also change the escape character (similar to Postgres). We currently lack
+    // the capability to set the escape character in the COPY FROM command.
+    EXPECT_EQ(import_node->csv_parse_config->quote, '`');
+    EXPECT_EQ(import_node->csv_parse_config->escape, '`');
+  }
+  {
+    const auto [actual_lqp, translation_info] =
         sql_to_lqp_helper("COPY a_table FROM 'a_file.tbl' WITH (FORMAT BINARY);");
     const auto expected_lqp = ImportNode::make("a_table", "a_file.tbl", FileType::Binary, std::nullopt);
     EXPECT_LQP_EQ(actual_lqp, expected_lqp);
@@ -3674,6 +3693,13 @@ TEST_F(SQLTranslatorTest, InvalidWindowFunctions) {
                InvalidInputException);
   // Function must be a window function.
   EXPECT_THROW(sql_to_lqp_helper("SELECT substr(b, 1, 3) OVER () FROM int_string;"), InvalidInputException);
+
+  // We currently do not support specifying NULLS FIRST/LAST, not even in the parser.
+  EXPECT_THROW(sql_to_lqp_helper("SELECT rank() OVER (ORDER BY a NULLS LAST) FROM int_float"), InvalidInputException);
+  EXPECT_THROW(sql_to_lqp_helper("SELECT rank() OVER (ORDER BY a ASC NULLS LAST) FROM int_float"),
+               InvalidInputException);
+  EXPECT_THROW(sql_to_lqp_helper("SELECT rank() OVER (ORDER BY a DESC NULLS LAST) FROM int_float"),
+               InvalidInputException);
 }
 
 }  // namespace hyrise
