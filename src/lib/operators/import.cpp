@@ -30,12 +30,14 @@
 namespace hyrise {
 
 Import::Import(const std::string& init_filename, const std::string& tablename, const ChunkOffset chunk_size,
-               const FileType file_type, const std::optional<EncodingType> target_encoding)
+               const FileType file_type, const std::optional<EncodingType> target_encoding,
+               const std::optional<CsvParseConfig>& csv_parse_config)
     : AbstractReadOnlyOperator(OperatorType::Import),
       filename(init_filename),
       _tablename(tablename),
       _chunk_size(chunk_size),
       _file_type(file_type),
+      _csv_parse_config(csv_parse_config),
       _target_encoding(target_encoding) {
   if (_file_type == FileType::Auto) {
     _file_type = file_type_from_filename(filename);
@@ -75,8 +77,18 @@ std::shared_ptr<const Table> Import::_on_execute() {
           csv_meta.columns[column_id].type = data_type_to_string.left.at(column_definitions[column_id].data_type);
           csv_meta.columns[column_id].nullable = column_definitions[column_id].nullable;
         }
+
+        if (_csv_parse_config) {
+          csv_meta.config = *_csv_parse_config;
+        }
       } else if (meta_file_exists) {
         csv_meta = process_csv_meta_file(meta_filename);
+
+        if (_csv_parse_config) {
+          std::cerr << "Warning: Ignoring CSV parsing options in " << meta_filename
+                    << " because CSV parsing options were explicitly specified in the SQL statement.\n";
+          csv_meta.config = *_csv_parse_config;
+        }
       } else {
         Fail("Cannot load table from csv. No table definition source found.");
       }
@@ -138,8 +150,8 @@ std::shared_ptr<const Table> Import::_on_execute() {
     existing_table->last_chunk()->set_immutable();
   }
 
-  table->set_table_statistics(TableStatistics::from_table(*table));
-  generate_chunk_pruning_statistics(table);
+  existing_table->set_table_statistics(TableStatistics::from_table(*existing_table));
+  generate_chunk_pruning_statistics(existing_table);
 
   // We must match ImportNode::output_expressions.
   return nullptr;
@@ -149,7 +161,7 @@ std::shared_ptr<AbstractOperator> Import::_on_deep_copy(
     const std::shared_ptr<AbstractOperator>& /*copied_left_input*/,
     const std::shared_ptr<AbstractOperator>& /*copied_right_input*/,
     std::unordered_map<const AbstractOperator*, std::shared_ptr<AbstractOperator>>& /*copied_ops*/) const {
-  return std::make_shared<Import>(filename, _tablename, _chunk_size, _file_type, _target_encoding);
+  return std::make_shared<Import>(filename, _tablename, _chunk_size, _file_type, _target_encoding, _csv_parse_config);
 }
 
 void Import::_on_set_parameters(const std::unordered_map<ParameterID, AllTypeVariant>& /*parameters*/) {}

@@ -35,11 +35,10 @@ namespace hyrise {
 std::shared_ptr<Table> CsvParser::parse(const std::string& filename, const CsvMeta& csv_meta,
                                         const ChunkOffset chunk_size) {
   const auto table = _create_table_from_meta(chunk_size, csv_meta);
-
   auto csvfile = std::ifstream{filename};
 
-  // Return empty table if input file is empty.
-  if (!csvfile || csvfile.peek() == EOF || csvfile.peek() == '\r' || csvfile.peek() == '\n') {
+  // A leading newline can represent an empty field in a single-column table.
+  if (!csvfile || csvfile.peek() == EOF) {
     return table;
   }
 
