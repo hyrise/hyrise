@@ -16,7 +16,7 @@ TEST_F(RunMergerTest, SortAscendingRuns) {
   auto sorted_runs = std::vector<std::span<uint64_t>>();
 
   // Fill input buffer with sorted data.
-  std::ranges::iota(input_buffer, 0);
+  std::iota(input_buffer.begin(), input_buffer.end(), 0);
   EXPECT_TRUE(std::ranges::is_sorted(input_buffer));
 
   // Create sorted runs as partitions of sorted input.
@@ -65,7 +65,7 @@ TEST_F(RunMergerTest, SortWithOneEmptyRun) {
   auto sorted_runs = std::vector<std::span<uint64_t>>();
 
   // Fill input buffer with sorted data.
-  std::ranges::iota(input_buffer, 0);
+  std::iota(input_buffer.begin(), input_buffer.end(), 0);
   EXPECT_TRUE(std::ranges::is_sorted(input_buffer));
 
   // First run is empty.
