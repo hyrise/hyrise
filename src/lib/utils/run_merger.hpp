@@ -6,8 +6,9 @@
 #include <utility>
 #include <vector>
 
-#include "loser_tree.hpp"
 #include "uninitialized_vector.hpp"
+
+#include "loser_tree.hpp"
 
 namespace hyrise {
 
@@ -29,9 +30,10 @@ class RunMerger {
       return std::make_pair(run.begin().base(), run.end().base());
     });
 
-    const auto output_size = std::accumulate(sorted_runs.begin(), sorted_runs.end(), 0, [](auto acc, auto &run) {
-      return acc + run.size();
-    });
+    const auto output_size =
+        std::accumulate(sorted_runs.begin(), sorted_runs.end(), size_t{0}, [](auto acc, cosnt auto& run) {
+          return acc + run.size();
+        });
     auto merged_output = output_run(output_size);
     auto output_begin = merged_output.begin();
     const auto output_end = merged_output.end();
