@@ -103,9 +103,9 @@ TEST_F(OperatorsPrintTest, PrintEmptyChunk) {
 }
 
 TEST_F(OperatorsPrintTest, FilledTable) {
-  const size_t chunk_count = 117;
+  const auto chunk_count = size_t{117};
   auto tab = Hyrise::get().storage_manager.get_table(_table_name);
-  for (size_t i = 0; i < _chunk_size * chunk_count; i++) {
+  for (auto i = size_t{0}; i < _chunk_size * chunk_count; i++) {
     // char 97 is an 'a'. Modulo 26 to stay within the alphabet.
     tab->append({static_cast<int>(i % _chunk_size), pmr_string(1, 97 + static_cast<int>(i / _chunk_size) % 26)});
   }
@@ -139,8 +139,8 @@ TEST_F(OperatorsPrintTest, FilledTable) {
 }
 
 TEST_F(OperatorsPrintTest, GetColumnWidths) {
-  uint16_t min = 8;
-  uint16_t max = 20;
+  auto min = uint16_t{8};
+  auto max = uint16_t{20};
 
   auto tab = Hyrise::get().storage_manager.get_table(_table_name);
 
@@ -155,7 +155,7 @@ TEST_F(OperatorsPrintTest, GetColumnWidths) {
     EXPECT_EQ(print_lengths.at(1), static_cast<size_t>(min));
   }
 
-  int ten_digits_ints = 1234567890;
+  auto ten_digits_ints = int32_t{1234567890};
   tab->append({ten_digits_ints, "quite a long string with more than $max chars"});
 
   {
@@ -194,15 +194,15 @@ TEST_F(OperatorsPrintTest, TruncateLongValueInOutput) {
   auto print_wrap = std::make_shared<PrintWrapper>(_gt);
   auto tab = Hyrise::get().storage_manager.get_table(_table_name);
 
-  pmr_string cell_string = "abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyz";
+  auto cell_string = pmr_string{"abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyz"};
   auto input = AllTypeVariant{cell_string};
 
   tab->append({0, input});
 
   auto substr_length = std::min(static_cast<int>(cell_string.length()), print_wrap->get_max_cell_width() - 3);
 
-  std::string manual_substring = "|";
-  for (uint16_t i = 0; i < substr_length; i++) {
+  auto manual_substring = std::string{"|"};
+  for (auto i = uint16_t{0}; i < substr_length; i++) {
     manual_substring += cell_string.at(i);
   }
   manual_substring += "...|";
@@ -234,8 +234,7 @@ TEST_F(OperatorsPrintTest, MVCCFlag) {
 TEST_F(OperatorsPrintTest, MVCCTableLoad) {
   // Per default, MVCC data is created when loading tables.
   // This test passes the flag for printing MVCC information, which is not printed by default.
-  std::shared_ptr<TableWrapper> table =
-      std::make_shared<TableWrapper>(load_table("resources/test_data/tbl/int_float.tbl", ChunkOffset{2}));
+  auto table = std::make_shared<TableWrapper>(load_table("resources/test_data/tbl/int_float.tbl", ChunkOffset{2}));
   table->execute();
 
   Print::print(table, PrintFlags::Mvcc, output);
@@ -256,8 +255,7 @@ TEST_F(OperatorsPrintTest, MVCCTableLoad) {
 }
 
 TEST_F(OperatorsPrintTest, PrintFlagsIgnoreChunkBoundaries) {
-  std::shared_ptr<TableWrapper> table =
-      std::make_shared<TableWrapper>(load_table("resources/test_data/tbl/int_float.tbl", ChunkOffset{2}));
+  auto table = std::make_shared<TableWrapper>(load_table("resources/test_data/tbl/int_float.tbl", ChunkOffset{2}));
   table->execute();
 
   Print::print(table, PrintFlags::IgnoreChunkBoundaries, output);
@@ -291,7 +289,7 @@ TEST_F(OperatorsPrintTest, DirectInstantiations) {
 }
 
 TEST_F(OperatorsPrintTest, NullableColumnPrinting) {
-  TableColumnDefinitions nullable_column_definitions;
+  auto nullable_column_definitions = TableColumnDefinitions{};
   nullable_column_definitions.emplace_back("l_returnflag", DataType::String, false);
   nullable_column_definitions.emplace_back("l_linestatus", DataType::String, false);
   nullable_column_definitions.emplace_back("sum_qty", DataType::Double, true);
