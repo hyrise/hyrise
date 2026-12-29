@@ -11,11 +11,11 @@ namespace hyrise {
 // implementations, it is fine.
 // NOLINTBEGIN(cppcoreguidelines-no-malloc,cppcoreguidelines-owning-memory,hicpp-no-malloc)
 
-void* DefaultResource::do_allocate(std::size_t bytes, std::size_t /*alignment*/) {
+void* DefaultResource::do_allocate(size_t bytes, size_t /*alignment*/) {
   return std::malloc(bytes);
 }
 
-void DefaultResource::do_deallocate(void* pointer, std::size_t /*bytes*/, std::size_t /*alignment*/) {
+void DefaultResource::do_deallocate(void* pointer, size_t /*bytes*/, size_t /*alignment*/) {
   std::free(pointer);
 }
 

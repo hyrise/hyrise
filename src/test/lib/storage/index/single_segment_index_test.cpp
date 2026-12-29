@@ -564,8 +564,8 @@ TYPED_TEST(SingleSegmentIndexTest, PointQueryWithSingleReturnValue) {
   auto begin = this->index_int_no_nulls->lower_bound({3});
   auto end = this->index_int_no_nulls->upper_bound({3});
 
-  auto result = std::set<std::size_t>(begin, end);
-  auto expected = std::set<std::size_t>{0};
+  auto result = std::set<size_t>(begin, end);
+  auto expected = std::set<size_t>{0};
 
   EXPECT_EQ(expected, result);
 }
@@ -574,8 +574,8 @@ TYPED_TEST(SingleSegmentIndexTest, PointQueryWithNoReturnValue) {
   auto begin = this->index_int_no_nulls->lower_bound({5});
   auto end = this->index_int_no_nulls->upper_bound({5});
 
-  auto result = std::set<std::size_t>(begin, end);
-  auto expected = std::set<std::size_t>{};
+  auto result = std::set<size_t>(begin, end);
+  auto expected = std::set<size_t>{};
   EXPECT_EQ(expected, result);
 }
 
@@ -583,8 +583,8 @@ TYPED_TEST(SingleSegmentIndexTest, PointQueryWithMultipleReturnValues) {
   auto begin = this->index_int_no_nulls->lower_bound({4});
   auto end = this->index_int_no_nulls->upper_bound({4});
 
-  auto result = std::set<std::size_t>(begin, end);
-  auto expected = std::set<std::size_t>{1, 3, 8};
+  auto result = std::set<size_t>(begin, end);
+  auto expected = std::set<size_t>{1, 3, 8};
   EXPECT_EQ(expected, result);
 }
 
@@ -592,10 +592,10 @@ TYPED_TEST(SingleSegmentIndexTest, RangeQuery) {
   auto begin = this->index_int_no_nulls->lower_bound({1});
   auto end = this->index_int_no_nulls->upper_bound({3});
 
-  auto result_positions = std::set<std::size_t>(begin, end);
+  auto result_positions = std::set<size_t>(begin, end);
   auto actual_values = this->result_as_vector(this->dict_segment_int_no_nulls, begin, end);
 
-  auto expected_positions = std::set<std::size_t>{0, 4, 7};
+  auto expected_positions = std::set<size_t>{0, 4, 7};
   auto expected_values = std::vector<AllTypeVariant>{1, 2, 3};
 
   EXPECT_EQ(expected_positions, result_positions);
@@ -606,8 +606,8 @@ TYPED_TEST(SingleSegmentIndexTest, RangeQueryBelow) {
   auto begin = this->index_int_no_nulls->lower_bound({-3});
   auto end = this->index_int_no_nulls->upper_bound({-1});
 
-  auto result = std::set<std::size_t>(begin, end);
-  auto expected = std::set<std::size_t>{};
+  auto result = std::set<size_t>(begin, end);
+  auto expected = std::set<size_t>{};
   EXPECT_EQ(expected, result);
 }
 
@@ -615,8 +615,8 @@ TYPED_TEST(SingleSegmentIndexTest, RangeQueryPartiallyBelow) {
   auto begin = this->index_int_no_nulls->lower_bound({-3});
   auto end = this->index_int_no_nulls->upper_bound({1});
 
-  auto result = std::set<std::size_t>(begin, end);
-  auto expected = std::set<std::size_t>{2, 7};
+  auto result = std::set<size_t>(begin, end);
+  auto expected = std::set<size_t>{2, 7};
   EXPECT_EQ(expected, result);
 }
 
@@ -624,8 +624,8 @@ TYPED_TEST(SingleSegmentIndexTest, RangeQueryAbove) {
   auto begin = this->index_int_no_nulls->lower_bound({10});
   auto end = this->index_int_no_nulls->upper_bound({13});
 
-  auto result = std::set<std::size_t>(begin, end);
-  auto expected = std::set<std::size_t>{};
+  auto result = std::set<size_t>(begin, end);
+  auto expected = std::set<size_t>{};
   EXPECT_EQ(expected, result);
 }
 
@@ -633,8 +633,8 @@ TYPED_TEST(SingleSegmentIndexTest, RangeQueryPartiallyAbove) {
   auto begin = this->index_int_no_nulls->lower_bound({8});
   auto end = this->index_int_no_nulls->upper_bound({13});
 
-  auto result = std::set<std::size_t>(begin, end);
-  auto expected = std::set<std::size_t>{6, 9};
+  auto result = std::set<size_t>(begin, end);
+  auto expected = std::set<size_t>{6, 9};
   EXPECT_EQ(expected, result);
 }
 
@@ -642,8 +642,8 @@ TYPED_TEST(SingleSegmentIndexTest, RangeQueryOpenEnd) {
   auto begin = this->index_int_no_nulls->lower_bound({8});
   auto end = this->index_int_no_nulls->cend();
 
-  auto result = std::set<std::size_t>(begin, end);
-  auto expected = std::set<std::size_t>{6, 9};
+  auto result = std::set<size_t>(begin, end);
+  auto expected = std::set<size_t>{6, 9};
   EXPECT_EQ(expected, result);
 }
 
@@ -651,8 +651,8 @@ TYPED_TEST(SingleSegmentIndexTest, RangeQueryOpenBegin) {
   auto begin = this->index_int_no_nulls->cbegin();
   auto end = this->index_int_no_nulls->upper_bound({1});
 
-  auto result = std::set<std::size_t>(begin, end);
-  auto expected = std::set<std::size_t>{2, 7};
+  auto result = std::set<size_t>(begin, end);
+  auto expected = std::set<size_t>{2, 7};
   EXPECT_EQ(expected, result);
 }
 
