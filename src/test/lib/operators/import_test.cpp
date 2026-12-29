@@ -3,6 +3,7 @@
 #include <map>
 #include <memory>
 #include <optional>
+#include <stdexcept>
 #include <string>
 #include <tuple>
 #include <type_traits>
@@ -12,6 +13,7 @@
 #include "all_type_variant.hpp"
 #include "base_test.hpp"
 #include "hyrise.hpp"
+#include "import_export/csv/csv_meta.hpp"
 #include "import_export/csv/csv_parser.hpp"
 #include "import_export/file_type.hpp"
 #include "operators/import.hpp"
@@ -23,6 +25,7 @@
 #include "testing_assert.hpp"
 #include "types.hpp"
 #include "utils/assert.hpp"
+#include "utils/invalid_input_exception.hpp"
 #include "utils/load_table.hpp"
 
 namespace hyrise {
@@ -191,13 +194,29 @@ TEST_P(OperatorsImportMultiFileTypeAndEncodingTest, HasCorrectMvccData) {
   EXPECT_EQ(table->get_chunk(ChunkID{0})->mvcc_data()->max_begin_cid.load(), CommitID{0});
 }
 
+TEST_F(OperatorsImportTest, DeepCopyWithCsvOptions) {
+  const auto target =
+      CsvParser::create_table_from_meta_file(reference_filepath + "csv/ints_semicolon_separator.csv.json");
+  Hyrise::get().storage_manager.add_table("target", target);
+  const auto importer =
+      std::make_shared<Import>(reference_filepath + "csv/ints_semicolon_delimiter.csv", "target", Chunk::DEFAULT_SIZE,
+                               FileType::Csv, std::nullopt, CsvParseConfig{.separator = ';'});
+  importer->deep_copy()->execute();
+
+  const auto expected = std::make_shared<Table>(target->column_definitions(), TableType::Data);
+  for (auto index = uint8_t{0}; index < 8; ++index) {
+    expected->append({1, 2, 3});
+  }
+  EXPECT_TABLE_EQ_ORDERED(target, expected);
+}
+
 TEST_F(OperatorsImportTest, FileDoesNotExist) {
   auto importer = std::make_shared<Import>("not_existing_file.tbl", "a");
-  EXPECT_THROW(importer->execute(), std::exception);
+  EXPECT_THROW(importer->execute(), std::logic_error);
 }
 
 TEST_F(OperatorsImportTest, UnknownFileExtension) {
-  EXPECT_THROW(std::make_shared<Import>("not_existing_file.mp3", "a"), std::exception);
+  EXPECT_THROW(std::make_shared<Import>("not_existing_file.mp3", "a"), std::logic_error);
 }
 
 TEST_F(OperatorsImportTest, RetrieveCsvMetaFromEmptyTable) {
@@ -214,8 +233,8 @@ TEST_F(OperatorsImportTest, RetrieveCsvMetaFromEmptyTable) {
 
 TEST_F(OperatorsImportTest, AppendToExistingTable) {
   auto existing_table = load_table("resources/test_data/tbl/float.tbl");
-
   Hyrise::get().storage_manager.add_table("a", existing_table);
+  const auto initial_row_count = existing_table->row_count();
 
   auto expected_table = load_table("resources/test_data/tbl/float.tbl");
   Assert(expected_table->chunk_count() == 1, "Testing code was only written to support single chunk tables");
@@ -225,7 +244,23 @@ TEST_F(OperatorsImportTest, AppendToExistingTable) {
   auto importer = std::make_shared<Import>("resources/test_data/csv/float.csv", "a");
   importer->execute();
 
-  EXPECT_TABLE_EQ_ORDERED(Hyrise::get().storage_manager.get_table("a"), expected_table);
+  EXPECT_EQ(Hyrise::get().storage_manager.get_table("a"), existing_table);
+  EXPECT_TABLE_EQ_ORDERED(existing_table, expected_table);
+
+  // New chunk(s) should also have pruning statistics.
+  const auto chunk_count = existing_table->chunk_count();
+  EXPECT_EQ(chunk_count, ChunkID{2});
+  for (auto chunk_id = ChunkID{0}; chunk_id < chunk_count; ++chunk_id) {
+    const auto chunk = existing_table->get_chunk(chunk_id);
+    ASSERT_TRUE(chunk);
+    EXPECT_FALSE(chunk->is_mutable());
+    EXPECT_TRUE(chunk->pruning_statistics());
+  }
+
+  // Table statistics should be updated, e.g., with the new row count (`2 * initial_row_count`).
+  const auto table_statistics = existing_table->table_statistics();
+  ASSERT_TRUE(table_statistics);
+  EXPECT_FLOAT_EQ(table_statistics->row_count, static_cast<Cardinality>(2 * initial_row_count));
 }
 
 TEST_F(OperatorsImportTest, ChunkSize) {
@@ -260,6 +295,56 @@ TEST_F(OperatorsImportTest, TargetChunkSize) {
   }
 
   EXPECT_TABLE_EQ_ORDERED(Hyrise::get().storage_manager.get_table("a"), expected_table);
+}
+
+TEST_F(OperatorsImportTest, OperatorName) {
+  auto importer =
+      std::make_shared<Import>("resources/test_data/csv/float_int_large_chunksize_max.csv", "a", Chunk::DEFAULT_SIZE);
+
+  EXPECT_EQ(importer->name(), std::string{"Import"});
+}
+
+TEST_F(OperatorsImportTest, CSVNeedsMetaFileOrPreexistingTable) {
+  const auto reference_filename = std::string{"resources/test_data/csv/int_string2_no_meta.csv"};
+  auto importer = std::make_shared<Import>(reference_filename, "a", Chunk::DEFAULT_SIZE);
+  EXPECT_THROW(importer->execute(), std::logic_error);
+}
+
+TEST_F(OperatorsImportTest, ExistingTableImmutable) {
+  // Create preexisting table based on metafile.
+  const auto existing_table =
+      CsvParser::create_table_from_meta_file("resources/test_data/csv/float.csv.json", ChunkOffset{2});
+
+  // Add an immutable chunk and encode the full table afterwards.
+  existing_table->append({AllTypeVariant{42.0f}});
+  existing_table->append({AllTypeVariant{67.0f}});
+  existing_table->last_chunk()->set_immutable();
+  ChunkEncoder::encode_all_chunks(existing_table);
+
+  // Add a single value such that we have another chunk that is mutable.
+  existing_table->append({AllTypeVariant{37.0f}});
+  ASSERT_EQ(existing_table->chunk_count(), ChunkID{2});
+
+  Hyrise::get().storage_manager.add_table("a", existing_table);
+
+  const auto importer = std::make_shared<Import>("resources/test_data/csv/float.csv", "a", ChunkOffset{2});
+  importer->execute();
+
+  // The 1st chunk should be unchanged. The 2nd chunk should now be immutable because of the import.
+  ASSERT_EQ(existing_table->chunk_count(), ChunkID{4});
+  EXPECT_FALSE(Hyrise::get().storage_manager.get_table("a")->get_chunk(ChunkID{0})->is_mutable());
+  EXPECT_FALSE(Hyrise::get().storage_manager.get_table("a")->get_chunk(ChunkID{1})->is_mutable());
+
+  // The loaded chunks should be immutable.
+  EXPECT_FALSE(Hyrise::get().storage_manager.get_table("a")->get_chunk(ChunkID{2})->is_mutable());
+  EXPECT_FALSE(Hyrise::get().storage_manager.get_table("a")->get_chunk(ChunkID{3})->is_mutable());
+
+  // The last loaded chunk holds only one row. A value added after the import should go to a new mutable chunk.
+  existing_table->append({AllTypeVariant{5.5f}});
+
+  ASSERT_EQ(existing_table->chunk_count(), ChunkID{5});
+  EXPECT_TRUE(existing_table->get_chunk(ChunkID{4})->is_mutable());
+  EXPECT_EQ(existing_table->get_chunk(ChunkID{4})->size(), 1);
 }
 
 }  // namespace hyrise

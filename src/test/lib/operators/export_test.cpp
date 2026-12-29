@@ -1,5 +1,6 @@
 #include <cstdio>
 #include <exception>
+#include <fstream>
 #include <map>
 #include <memory>
 #include <string>
@@ -100,6 +101,22 @@ TEST_P(OperatorsExportMultiFileTypeTest, NameAndDescription) {
             std::string{"Export to 'a/file/path' ("} + file_type + ")");
   EXPECT_EQ(exporter->description(DescriptionMode::MultiLine),
             std::string{"Export\nto 'a/file/path'\n("} + file_type + ")");
+}
+
+TEST_F(OperatorsExportTest, DeepCopyWithCsvOptions) {
+  table->append({1, "A;Z", 2.5f});
+  const auto config = CsvParseConfig{.separator = ';', .quote = '`', .escape = '`'};
+  const auto exporter =
+      std::make_shared<Export>(std::make_shared<TableWrapper>(table), test_filename, FileType::Csv, config);
+  const auto copy = exporter->deep_copy();
+  copy->mutable_left_input()->execute();
+  copy->execute();
+
+  auto file = std::ifstream{test_filename};
+  auto row = std::string{};
+  ASSERT_TRUE(std::getline(file, row));
+  EXPECT_EQ(row, "1;`A;Z`;2.5");
+  EXPECT_EQ(process_csv_meta_file(test_meta_filename).config, config);
 }
 
 TEST_F(OperatorsExportTest, NonsensePath) {

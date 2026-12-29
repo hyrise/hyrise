@@ -289,10 +289,7 @@ class RadixClusterSort {
       return split_values.size();
     };
 
-    const auto output_left = _cluster(left_input, clusterer);
-    const auto output_right = _cluster(right_input, clusterer);
-
-    return {std::move(output_left), std::move(output_right)};
+    return {_cluster(left_input, clusterer), _cluster(right_input, clusterer)};
   }
 
   // Sorts all clusters of a materialized table.

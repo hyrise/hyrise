@@ -37,6 +37,7 @@ set(
     lib/import_export/csv/csv_meta_test.cpp
     lib/import_export/csv/csv_parser_test.cpp
     lib/import_export/csv/csv_writer_test.cpp
+    lib/import_export/csv/csv_options_test.cpp
     lib/logical_query_plan/aggregate_node_test.cpp
     lib/logical_query_plan/alias_node_test.cpp
     lib/logical_query_plan/change_meta_table_node_test.cpp
@@ -205,6 +206,7 @@ set(
     lib/storage/index/multi_segment_index_test.cpp
     lib/storage/index/partial_hash/partial_hash_index_test.cpp
     lib/storage/index/single_segment_index_test.cpp
+    lib/storage/index/table_index_statistics_test.cpp
     lib/storage/iterables_test.cpp
     lib/storage/lz4_segment_test.cpp
     lib/storage/materialize_test.cpp
@@ -220,6 +222,7 @@ set(
     lib/storage/table_test.cpp
     lib/storage/value_segment_test.cpp
     lib/tasks/chunk_compression_task_test.cpp
+    lib/types_test.cpp
     lib/utils/atomic_max_test.cpp
     lib/utils/check_table_equal_test.cpp
     lib/utils/pruning_utils_test.cpp
