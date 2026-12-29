@@ -10,7 +10,7 @@ namespace hyrise {
 template <typename T, typename CompareValues = std::greater<T>>
 class LoserTree {
  public:
-  explicit LoserTree(std::size_t capacity) : _nodes(capacity) {
+  explicit LoserTree(size_t capacity) : _nodes(capacity) {
     reset();
   }
 
